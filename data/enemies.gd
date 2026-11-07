@@ -77,3 +77,39 @@ const ARCHER := {
 	"stagger_time": 0.35,
 	"first_attack_delay": 1.0,
 }
+
+## Computer-controlled bender for Agni Kai. Uses the same moves (and numbers) as the player
+## from data/moves.gd; these values only shape how it moves and decides.
+const BENDER := {
+	"hp": 100,
+	"speed": 190.0,              # px/s (player: 220)
+	"knockback_scale": 1.0,
+	## Before each attack it stands still and glows for this long, so you can react.
+	"tell_time": 0.22,
+	"tell_color": Color(1.0, 0.95, 0.6),
+	"tell_glow": 0.6,
+	## Pause between attack decisions (s), random in this range.
+	"attack_interval_min": 0.35,
+	"attack_interval_max": 0.85,
+	## Defense: chance to react to a threat, and how long the reaction takes (s).
+	"defense_chance": 0.55,
+	"reaction_min": 0.12,
+	"reaction_max": 0.28,
+	"projectile_threat_distance": 170.0,   # px: incoming projectile this close = threat
+	"melee_threat_distance": 110.0,        # px: player winding up a Close move this close
+	## When to use each slot.
+	"crowd_range_frac": 0.7,     # player within this fraction of the CC radius
+	"ranged_min_distance": 110.0,
+	"ranged_range_frac": 0.85,   # player within this fraction of the projectile range
+	"ranged_aim_dot": 0.92,      # only fires when facing within ~23 degrees of the player
+	## Movement.
+	"distance_band": 30.0,       # px either side of the preferred distance
+	"strafe_mult": 0.6,
+	"strafe_switch": 1.4,        # s between strafe direction changes
+	"preferred_distance": {
+		&"fire": 140.0,
+		&"earth": 100.0,
+		&"water": 160.0,
+		&"air": 190.0,
+	},
+}

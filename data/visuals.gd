@@ -50,6 +50,14 @@ const PLAYER := {
 	"slot_anims": {&"close": &"attack", &"ranged": &"cast", &"defense": &"guard", &"crowd": &"burst"},
 }
 
+## Agni Kai opponent: the player's sheets with an indigo robe (same rows as PLAYER).
+const RIVAL_SHEETS := {
+	&"fire": "res://art/characters/player/rival_fire.png",
+	&"earth": "res://art/characters/player/rival_earth.png",
+	&"water": "res://art/characters/player/rival_water.png",
+	&"air": "res://art/characters/player/rival_air.png",
+}
+
 const ENEMY_ANIMS := [
 	{"name": &"idle", "frames": 4, "fps": 5.0, "loop": true},
 	{"name": &"walk", "frames": 4, "fps": 9.0, "loop": true},

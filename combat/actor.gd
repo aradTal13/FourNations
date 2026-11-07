@@ -21,6 +21,8 @@ var knockback_scale: float = 1.0
 var knockback_velocity: Vector2 = Vector2.ZERO
 ## Incoming damage is multiplied by this (Earth's stone skin: 0.75). Minimum 1 per hit.
 var damage_taken_mult: float = 1.0
+## Benders' moves lower this during windups (see MoveSlots / PlayerStats.WINDUP_SPEED_MULT).
+var speed_multiplier: float = 1.0
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -80,6 +82,11 @@ func _scaled_damage(amount: int) -> int:
 func _on_health_died() -> void:
 	status.clear()
 	died.emit()
+
+
+## Nearest of the 8 directions (benders face in 8 directions, like the player).
+static func snap_to_8(dir: Vector2) -> Vector2:
+	return Vector2.RIGHT.rotated(snappedf(dir.angle(), PI / 4.0))
 
 
 ## Call every physics frame from the subclass.

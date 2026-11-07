@@ -219,14 +219,36 @@ def is_accent(c):
 	return l > 0.5 and s < 0.14
 
 
+HEAD_ROWS = 16  # frame rows above this are the head: never tinted (skin highlights)
+
+
 def tinted(img, ramp):
 	o = Img(img.w, img.h)
 	for i, c in enumerate(img.px):
-		if is_accent(c):
+		if is_accent(c) and (i // img.w) % FRAME >= HEAD_ROWS:
 			l = colorsys.rgb_to_hls(c[0] / 255, c[1] / 255, c[2] / 255)[1]
 			o.px[i] = ramp[1] if l < 0.62 else (ramp[2] if l < 0.78 else ramp[3])
 		else:
 			o.px[i] = c
+	return o
+
+
+# Agni Kai rival: same body, robe dyed deep indigo so it never looks like the player.
+RIVAL_HUE = 0.70
+RIVAL_SAT = 0.38
+
+
+def rival_dyed(img):
+	"""Recolours the dark, dull robe pixels to indigo; skin, hair, trousers and outline stay."""
+	o = Img(img.w, img.h)
+	for i, c in enumerate(img.px):
+		o.px[i] = c
+		if not c[3] or is_accent(c):
+			continue
+		h, l, s = colorsys.rgb_to_hls(c[0] / 255, c[1] / 255, c[2] / 255)
+		if 0.13 < l < 0.42 and s < 0.3:
+			r, g, b = colorsys.hls_to_rgb(RIVAL_HUE, l * 0.95, RIVAL_SAT)
+			o.px[i] = (int(r * 255), int(g * 255), int(b * 255), c[3])
 	return o
 
 
@@ -247,8 +269,10 @@ def build_all(art, out):
 	views = {d: load_view(os.path.join(pdir, "player_%s_src.png" % v))
 		for d, v in (("down", "front"), ("up", "back"), ("side", "side"))}
 	base = build_sheet(views, PLAYER_ANIMS, player_anim)
+	rival = rival_dyed(base)
 	for element, ramp in P.ELEMENTS.items():
 		save_png(tinted(base, ramp), out("characters/player/player_%s.png" % element))
+		save_png(tinted(rival, ramp), out("characters/player/rival_%s.png" % element))
 	sdir = os.path.join(art, "characters/soldier")
 	for kind in ("swordsman", "archer"):
 		v = {d: load_view(os.path.join(sdir, "%s_%s_src.png" % (kind, src)))
