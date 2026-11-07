@@ -9,7 +9,8 @@ signal finished
 
 enum State { READY, WINDUP, ACTIVE }
 
-var caster: Player
+## Whoever uses the move: the player now, bender enemies later.
+var caster: Actor
 var slot: StringName
 var data: Dictionary
 var state: State = State.READY
@@ -19,7 +20,7 @@ var _state_left: float = 0.0
 var _buffered: bool = false
 
 
-func setup(p_caster: Player, p_slot: StringName, p_data: Dictionary) -> void:
+func setup(p_caster: Actor, p_slot: StringName, p_data: Dictionary) -> void:
 	caster = p_caster
 	slot = p_slot
 	data = p_data

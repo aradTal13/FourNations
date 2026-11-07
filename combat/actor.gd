@@ -11,6 +11,8 @@ var team: int = Teams.ENEMY
 ## Element this actor bends. &"" = non-bender. Bender enemies come later.
 var element: StringName = &""
 var body_radius: float = 14.0
+## Unit vector the actor faces. Moves and attacks aim along it; Defense blocks from it.
+var facing: Vector2 = Vector2.DOWN
 ## 1.0 = normal, 0.5 = half knockback, 0.0 = immovable.
 var knockback_scale: float = 1.0
 var knockback_velocity: Vector2 = Vector2.ZERO

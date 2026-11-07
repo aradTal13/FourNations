@@ -5,8 +5,7 @@ extends Actor
 const BODY_COLOR := Color(0.85, 0.35, 0.2)
 const FACING_COLOR := Color(1, 1, 1)
 
-## Unit vector, always one of 8 directions. Moves aim along this.
-var facing: Vector2 = Vector2.DOWN
+# facing (inherited from Actor) is always one of 8 directions for the player.
 ## Moves lower this during windups (see PlayerStats.WINDUP_SPEED_MULT).
 var speed_multiplier: float = 1.0
 
