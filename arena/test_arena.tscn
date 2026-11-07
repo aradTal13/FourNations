@@ -2,9 +2,27 @@
 
 [ext_resource type="Script" path="res://arena/test_arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://arena/training_dummy.tscn" id="3_dummy"]
 
 [node name="TestArena" type="Node2D"]
 script = ExtResource("1_arena")
 
+[node name="Dummies" type="Node2D" parent="."]
+
+[node name="Dummy1" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(860, 360)
+
+[node name="Dummy2" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(960, 240)
+
+[node name="Dummy3" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(960, 480)
+
+[node name="Dummy4" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(400, 360)
+
+[node name="Dummy5" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(640, 180)
+
 [node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector2(640, 360)
+position = Vector2(640, 420)

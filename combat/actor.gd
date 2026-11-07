@@ -1,0 +1,53 @@
+class_name Actor
+extends CharacterBody2D
+## Shared base for the player, dummies and enemies: health, hurtbox, knockback.
+## Scene needs children: CollisionShape2D (circle), Health, Hurtbox/CollisionShape2D (circle).
+## Subclasses set team, body_radius, knockback_scale BEFORE calling super._ready().
+
+signal damaged(info: DamageInfo)
+signal died
+
+var team: int = Teams.ENEMY
+## Element this actor bends. &"" = non-bender. Bender enemies come later.
+var element: StringName = &""
+var body_radius: float = 14.0
+## 1.0 = normal, 0.5 = half knockback, 0.0 = immovable.
+var knockback_scale: float = 1.0
+var knockback_velocity: Vector2 = Vector2.ZERO
+
+@onready var health: Health = $Health
+@onready var hurtbox: Hurtbox = $Hurtbox
+
+
+func _ready() -> void:
+	collision_layer = PhysicsLayers.BODIES
+	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.BODIES
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	($CollisionShape2D.shape as CircleShape2D).radius = body_radius
+	(hurtbox.get_node("CollisionShape2D").shape as CircleShape2D).radius = body_radius
+	hurtbox.team = team
+	hurtbox.hit.connect(_on_hurtbox_hit)
+	health.died.connect(_on_health_died)
+
+
+func is_dead() -> bool:
+	return health.is_dead()
+
+
+func _on_hurtbox_hit(info: DamageInfo) -> void:
+	if is_dead():
+		return
+	health.take_damage(info.amount)
+	knockback_velocity += info.direction * info.knockback * knockback_scale
+	DamageNumber.spawn(self, info.amount)
+	damaged.emit(info)
+
+
+func _on_health_died() -> void:
+	died.emit()
+
+
+## Call every physics frame from the subclass.
+func decay_knockback(delta: float) -> void:
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO,
+			CombatStats.KNOCKBACK_FRICTION * delta)

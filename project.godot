@@ -71,6 +71,12 @@ debug_hitboxes={
 ]
 }
 
+[layer_names]
+
+2d_physics/layer_1="world"
+2d_physics/layer_2="bodies"
+2d_physics/layer_3="hurtboxes"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
