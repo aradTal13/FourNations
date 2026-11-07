@@ -48,6 +48,7 @@ scale: player HP 100, basic enemy HP 40, player move speed 220 px/s, 1280x720 sc
 - Player can still walk while a move is active, at 60% speed during Close/Ranged
   windups. Defense and CC do not root the player.
 - Defense blocks hits coming from the facing side only. Hits from behind go through.
+  Exception (deliberate): Air Bubble is a 360 degree bubble that blocks from every side.
 - Default inputs (via named actions, easy to remap): Close = left click,
   Ranged = right click, Defense = Q, CC = E.
 
