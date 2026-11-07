@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 			if _state_left <= 0.0:
 				state = State.MOVE
 
-	velocity = move_velocity + knockback_velocity
+	velocity = move_velocity * status.speed_mult() + knockback_velocity
 	move_and_slide()
 	decay_knockback(delta)
 	queue_redraw()

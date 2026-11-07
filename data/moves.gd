@@ -135,7 +135,58 @@ const ELEMENTS := {
 	&"water": {
 		"name": "Water",
 		"color": Color(0.25, 0.55, 0.95),
-		"moves": {},  # not built yet
+		"moves": {
+			&"close": {
+				"name": "Water Whip",
+				"script": "res://moves/water/water_whip.gd",
+				"cooldown": 0.4,
+				"windup": 0.08,
+				"active_time": 0.08,   # hitbox lifetime
+				"slows_during_windup": true,
+				"damage": 11,
+				"reach": 90.0,         # px from player centre: longest Close move
+				"arc": 140.0,          # degrees: widest Close move
+				"knockback": 160.0,
+			},
+			&"ranged": {
+				"name": "Ice Shard",
+				"script": "res://moves/water/ice_shard.gd",
+				"cooldown": 2.8,
+				"windup": 0.12,
+				"slows_during_windup": true,
+				"damage": 16,
+				"range": 300.0,        # px
+				"speed": 480.0,        # px/s
+				"radius": 6.0,
+				"knockback": 100.0,
+				"slow_amount": 0.4,    # 40% slower
+				"slow_duration": 2.0,  # s
+			},
+			&"defense": {
+				"name": "Redirect",
+				"script": "res://moves/water/redirect.gd",
+				"cooldown": 1.5,
+				"cooldown_after_end": true,
+				"active_time": 0.6,    # the parry window
+				"distance": 26.0,      # px from player centre to the water sheet
+				"width": 72.0,
+				"thickness": 20.0,
+				"block_arc": 140.0,    # degrees in front that are protected
+				"reflect_damage_mult": 1.5,  # reflected arrow: 6 -> 9
+				"parry_knockback": 250.0,    # pushes a parried melee attacker away
+				"heal": 5,             # HP, once per activation
+			},
+			&"crowd": {
+				"name": "Tidal Ring",
+				"script": "res://moves/water/tidal_ring.gd",
+				"cooldown": 11.0,
+				"active_time": 0.25,   # s for the wave to spread fully
+				"damage": 14,
+				"start_radius": 20.0,
+				"radius": 150.0,       # px
+				"knockback": 450.0,    # big outward push (~56 px); cancels windups
+			},
+		},
 	},
 	&"air": {
 		"name": "Air",

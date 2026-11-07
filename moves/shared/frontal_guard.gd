@@ -1,0 +1,111 @@
+class_name FrontalGuard
+extends Move
+## Shared Defense shape: a sheet in front of the caster for active_time, aimed where
+## the caster faced when it started (locked). Enemy projectiles that touch the sheet
+## and hits from the front are handed to the subclass; hits from behind go through.
+## Data keys: active_time, distance, width, thickness, block_arc (degrees).
+## Subclasses override _sheet_color() and the _on_* hooks (Heat Barrier, Redirect).
+
+const FLICKER_SPEED: float = 0.03
+
+var _dir: Vector2 = Vector2.RIGHT
+var _sheet: Area2D
+var _visual: Polygon2D
+
+
+func _sheet_color() -> Color:
+	return Color.WHITE
+
+
+## The guard just went up.
+func _on_guard_start() -> void:
+	pass
+
+
+## An enemy projectile touched the sheet.
+func _on_projectile(_projectile: Projectile) -> void:
+	pass
+
+
+## An enemy projectile reached the caster from the front without touching the sheet.
+func _on_front_projectile_hit(_info: DamageInfo) -> void:
+	pass
+
+
+## A melee hit from the front (already blocked).
+func _on_front_melee(_info: DamageInfo) -> void:
+	pass
+
+
+func _perform() -> void:
+	_dir = caster.facing
+
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(data.thickness, data.width)
+	var col := CollisionShape2D.new()
+	col.shape = shape
+
+	_sheet = Area2D.new()
+	_sheet.collision_layer = 0
+	_sheet.collision_mask = PhysicsLayers.PROJECTILES
+	_sheet.monitorable = false
+	_sheet.position = _dir * float(data.distance)
+	_sheet.rotation = _dir.angle()
+	_sheet.add_child(col)
+	_sheet.area_entered.connect(_on_sheet_area_entered)
+
+	var half := shape.size / 2.0
+	_visual = Polygon2D.new()
+	_visual.polygon = PackedVector2Array([
+		Vector2(-half.x, -half.y), Vector2(half.x, -half.y * 0.8),
+		Vector2(half.x, half.y * 0.8), Vector2(-half.x, half.y)])
+	_visual.color = _sheet_color()
+	_sheet.add_child(_visual)
+
+	caster.add_child(_sheet)
+	caster.hurtbox.block_check = _blocks
+	_on_guard_start()
+
+
+func _active_process(_delta: float) -> void:
+	if is_instance_valid(_visual):
+		_visual.color.a = _sheet_color().a * (0.75 + 0.25 * sin(Time.get_ticks_msec() * FLICKER_SPEED))
+
+
+func _on_finish() -> void:
+	if is_instance_valid(_sheet):
+		_sheet.queue_free()
+	caster.hurtbox.block_check = Callable()
+
+
+func _on_sheet_area_entered(area: Area2D) -> void:
+	var projectile := area as Projectile
+	if projectile != null and projectile.team != caster.team:
+		_on_projectile(projectile)
+
+
+## Hurtbox block check: true = blocked.
+func _blocks(info: DamageInfo) -> bool:
+	var min_dot := cos(deg_to_rad(float(data.block_arc) / 2.0))
+	if info.direction.dot(_dir) > -min_dot:
+		return false  # not from the front
+	if info.is_projectile:
+		_on_front_projectile_hit(info)
+	else:
+		_on_front_melee(info)
+	return true
+
+
+## Sends a no-damage push (and optional damage) back at a melee attacker.
+func hit_back(attacker: Actor, amount: int, knockback: float) -> void:
+	if attacker == null or attacker.is_dead():
+		return
+	var info := DamageInfo.new()
+	info.amount = amount
+	info.knockback = knockback
+	info.direction = caster.global_position.direction_to(attacker.global_position)
+	info.source = caster
+	info.origin = caster.global_position
+	info.team = caster.team
+	info.element = caster.element
+	attacker.hurtbox.receive.call_deferred(info)

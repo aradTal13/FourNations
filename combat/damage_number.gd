@@ -10,11 +10,16 @@ var color: Color = Color.WHITE
 
 
 static func spawn(at: Node2D, amount: int, tint: Color = Color.WHITE) -> void:
+	spawn_text(at, str(amount), tint)
+
+
+## Any short text, e.g. "+5" for a heal.
+static func spawn_text(at: Node2D, p_text: String, tint: Color = Color.WHITE) -> void:
 	var parent := at.get_parent()
 	if parent == null:
 		return
 	var n := DamageNumber.new()
-	n.text = str(amount)
+	n.text = p_text
 	n.color = tint
 	n.z_index = 10
 	parent.add_child(n)

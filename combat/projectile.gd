@@ -65,13 +65,20 @@ func destroy() -> void:
 	queue_free()
 
 
-## Sends the projectile back the way it came, now on new_team (Water's Redirect).
-func reflect(new_team: int, new_source: Node2D) -> void:
+## Sends the projectile back, now on new_team (Water's Redirect). Aims at aim_at if
+## given (e.g. the archer who fired it), otherwise straight back the way it came.
+func reflect(new_team: int, new_source: Node2D, aim_at: Node2D = null,
+		damage_mult: float = 1.0) -> void:
 	team = new_team
 	source = new_source
-	direction = -direction
+	if aim_at != null and is_instance_valid(aim_at):
+		direction = global_position.direction_to(aim_at.global_position)
+	else:
+		direction = -direction
+	damage = roundi(damage * damage_mult)
 	_travelled = 0.0
 	_already_hit.clear()
+	queue_redraw()
 
 
 func _draw() -> void:

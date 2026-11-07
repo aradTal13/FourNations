@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 		if new_facing != facing:
 			facing = new_facing
 			queue_redraw()
-	velocity = input_dir * PlayerStats.MOVE_SPEED * speed_multiplier + knockback_velocity
+	velocity = input_dir * PlayerStats.MOVE_SPEED * speed_multiplier * status.speed_mult() 			+ knockback_velocity
 	move_and_slide()
 	decay_knockback(delta)
 
