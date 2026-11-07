@@ -20,15 +20,20 @@ const ELEMENTS := {
 		"moves": {
 			&"close": {
 				"name": "Flame Jab",
-				"script": "res://moves/placeholder_strike.gd",  # real Flame Jab in step 4
+				"script": "res://moves/fire/flame_jab.gd",
 				"cooldown": 0.3,
 				"windup": 0.06,
-				"active_time": 0.08,   # hitbox lifetime
+				"active_time": 0.08,   # hitbox lifetime per hit
 				"slows_during_windup": true,
 				"damage": 9,
-				"reach": 30.0,         # px from player centre to hitbox centre
-				"radius": 30.0,        # px, so it hits up to 60 px away
-				"knockback": 200.0,    # px/s initial push
+				"reach": 60.0,         # px from player centre to the tip of the jab
+				"width": 26.0,         # px
+				"knockback": 120.0,    # px/s initial push
+				"combo_hits": 3,
+				"combo_window": 0.6,   # s from one jab's start to the next, or the combo resets
+				"finisher_damage_mult": 1.5,   # third hit: 9 * 1.5 = 14 (rounded)
+				"finisher_width": 38.0,
+				"finisher_knockback": 320.0,
 			},
 			&"ranged": {
 				"name": "Fireball",
