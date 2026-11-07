@@ -191,7 +191,58 @@ const ELEMENTS := {
 	&"air": {
 		"name": "Air",
 		"color": Color(0.85, 0.85, 0.72),
-		"moves": {},  # not built yet
+		"moves": {
+			&"close": {
+				"name": "Gust Strike",
+				"script": "res://moves/air/gust_strike.gd",
+				"cooldown": 0.3,
+				"windup": 0.05,        # fastest Close move
+				"active_time": 0.08,
+				"slows_during_windup": true,
+				"damage": 7,
+				"reach": 80.0,         # px
+				"arc": 60.0,           # degrees: narrow cone
+				"knockback": 380.0,    # strong (~40 px); cancels enemy windups
+			},
+			&"ranged": {
+				"name": "Air Blade",
+				"script": "res://moves/air/air_blade.gd",
+				"cooldown": 2.2,
+				"windup": 0.08,
+				"slows_during_windup": true,
+				"damage": 14,
+				"range": 340.0,        # px: longest ranged move
+				"speed": 750.0,        # px/s: fastest projectile
+				"radius": 5.0,
+				"knockback": 120.0,
+			},
+			&"defense": {
+				"name": "Air Bubble",
+				"script": "res://moves/air/air_bubble.gd",
+				"cooldown": 1.8,
+				"cooldown_after_end": true,
+				"active_time": 1.2,    # longest Defense window
+				"distance": 30.0,      # px from player centre to the bubble
+				"width": 96.0,
+				"thickness": 28.0,
+				"block_arc": 140.0,    # degrees in front that are protected
+				"push_speed": 260.0,   # px/s outward for enemies inside the bubble
+				"melee_knockback": 300.0,  # shove for a blocked melee attacker
+			},
+			&"crowd": {
+				"name": "Cyclone",
+				"script": "res://moves/air/cyclone.gd",
+				"cooldown": 9.0,
+				"active_time": 1.0,    # s of pulling (caught enemies are held/stunned)
+				"radius": 160.0,       # px: enemies inside get caught
+				"pull_speed": 220.0,   # px/s toward the player
+				"hold_radius": 40.0,   # px: pulled this close, then held
+				"damage": 8,           # dealt by the fling at the end
+				"fling_radius": 110.0, # px
+				"fling_knockback": 450.0,  # ~56 px outward
+				"fling_stun": 0.4,     # s tumbling after the fling (0 = none)
+			},
+		},
 	},
 }
 

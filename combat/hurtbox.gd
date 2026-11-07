@@ -19,6 +19,11 @@ func _ready() -> void:
 	Debug.hitboxes_toggled.connect(func(_on: bool) -> void: queue_redraw())
 
 
+## The Actor this hurtbox belongs to, or null (e.g. a Stone Wall).
+func actor() -> Actor:
+	return get_parent() as Actor
+
+
 ## Returns true if the hit landed, false if it was blocked.
 func receive(info: DamageInfo) -> bool:
 	if block_check.is_valid() and block_check.call(info):

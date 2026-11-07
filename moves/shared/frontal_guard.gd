@@ -17,8 +17,25 @@ func _sheet_color() -> Color:
 	return Color.WHITE
 
 
+## Extra collision layers the sheet should see (e.g. HURTBOXES to push enemies).
+func _extra_sheet_mask() -> int:
+	return 0
+
+
+## Outline of the sheet visual (local space, facing +x). Default: a flat slab.
+func _sheet_polygon(half: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([
+		Vector2(-half.x, -half.y), Vector2(half.x, -half.y * 0.8),
+		Vector2(half.x, half.y * 0.8), Vector2(-half.x, half.y)])
+
+
 ## The guard just went up.
 func _on_guard_start() -> void:
+	pass
+
+
+## Every physics frame while the guard is up.
+func _on_guard_process(_delta: float) -> void:
 	pass
 
 
@@ -47,7 +64,7 @@ func _perform() -> void:
 
 	_sheet = Area2D.new()
 	_sheet.collision_layer = 0
-	_sheet.collision_mask = PhysicsLayers.PROJECTILES
+	_sheet.collision_mask = PhysicsLayers.PROJECTILES | _extra_sheet_mask()
 	_sheet.monitorable = false
 	_sheet.position = _dir * float(data.distance)
 	_sheet.rotation = _dir.angle()
@@ -56,9 +73,7 @@ func _perform() -> void:
 
 	var half := shape.size / 2.0
 	_visual = Polygon2D.new()
-	_visual.polygon = PackedVector2Array([
-		Vector2(-half.x, -half.y), Vector2(half.x, -half.y * 0.8),
-		Vector2(half.x, half.y * 0.8), Vector2(-half.x, half.y)])
+	_visual.polygon = _sheet_polygon(half)
 	_visual.color = _sheet_color()
 	_sheet.add_child(_visual)
 
@@ -67,7 +82,8 @@ func _perform() -> void:
 	_on_guard_start()
 
 
-func _active_process(_delta: float) -> void:
+func _active_process(delta: float) -> void:
+	_on_guard_process(delta)
 	if is_instance_valid(_visual):
 		_visual.color.a = _sheet_color().a * (0.75 + 0.25 * sin(Time.get_ticks_msec() * FLICKER_SPEED))
 
