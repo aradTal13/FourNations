@@ -37,11 +37,17 @@ const ELEMENTS := {
 			},
 			&"ranged": {
 				"name": "Fireball",
+				"script": "res://moves/fire/fireball.gd",
 				"cooldown": 2.5,
 				"windup": 0.15,
 				"slows_during_windup": true,
 				"damage": 20,
-				"range": 320.0,        # px
+				"range": 320.0,        # px travelled before it fizzles
+				"speed": 520.0,        # px/s
+				"radius": 9.0,         # px
+				"knockback": 150.0,
+				"burn_dps": 3,
+				"burn_duration": 3.0,  # s -> 3 ticks of 3 = 9 extra damage
 			},
 			&"defense": {
 				"name": "Heat Barrier",

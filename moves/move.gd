@@ -146,3 +146,11 @@ func make_hitbox(shape: Shape2D, damage: int, knockback: float, direction: Vecto
 	hb.direction = direction
 	hb.add_child(col)
 	return hb
+
+
+## Status effects this move applies, built from optional data keys (burn_dps/burn_duration).
+func status_effects() -> Array[Dictionary]:
+	var effects: Array[Dictionary] = []
+	if data.has("burn_dps"):
+		effects.append({"type": &"burn", "dps": data.burn_dps, "duration": data.burn_duration})
+	return effects

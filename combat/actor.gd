@@ -17,6 +17,7 @@ var knockback_velocity: Vector2 = Vector2.ZERO
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
+var status: StatusEffects
 
 
 func _ready() -> void:
@@ -28,6 +29,9 @@ func _ready() -> void:
 	hurtbox.team = team
 	hurtbox.hit.connect(_on_hurtbox_hit)
 	health.died.connect(_on_health_died)
+	status = StatusEffects.new()
+	status.name = "Status"
+	add_child(status)
 
 
 func is_dead() -> bool:
@@ -40,10 +44,22 @@ func _on_hurtbox_hit(info: DamageInfo) -> void:
 	health.take_damage(info.amount)
 	knockback_velocity += info.direction * info.knockback * knockback_scale
 	DamageNumber.spawn(self, info.amount)
+	for effect in info.effects:
+		if not is_dead():
+			status.apply(effect)
 	damaged.emit(info)
 
 
+## Damage from burns and similar: no knockback, no hit flash.
+func take_status_damage(amount: int, tint: Color) -> void:
+	if is_dead() or amount <= 0:
+		return
+	health.take_damage(amount)
+	DamageNumber.spawn(self, amount, tint)
+
+
 func _on_health_died() -> void:
+	status.clear()
 	died.emit()
 
 

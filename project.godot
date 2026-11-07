@@ -76,6 +76,7 @@ debug_hitboxes={
 2d_physics/layer_1="world"
 2d_physics/layer_2="bodies"
 2d_physics/layer_3="hurtboxes"
+2d_physics/layer_4="projectiles"
 
 [rendering]
 
