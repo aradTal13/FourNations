@@ -16,6 +16,9 @@ func _ready() -> void:
 
 
 func set_element(id: StringName) -> void:
+	if not MoveData.is_playable(id):
+		push_warning("Element %s has no moves yet" % id)
+		return
 	for m: Move in moves.values():
 		m.queue_free()
 	moves.clear()

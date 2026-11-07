@@ -58,7 +58,7 @@ func slows_caster() -> bool:
 
 ## Called on button press. Uses the move now, or buffers it if it is almost ready.
 func try_use() -> void:
-	if caster.is_dead():
+	if caster.is_dead() or caster.status.is_stunned():
 		return
 	if is_ready():
 		_start()
@@ -149,9 +149,12 @@ func make_hitbox(shape: Shape2D, damage: int, knockback: float, direction: Vecto
 	return hb
 
 
-## Status effects this move applies, built from optional data keys (burn_dps/burn_duration).
+## Status effects this move applies, built from optional data keys
+## (burn_dps + burn_duration, stun_duration).
 func status_effects() -> Array[Dictionary]:
 	var effects: Array[Dictionary] = []
 	if data.has("burn_dps"):
 		effects.append({"type": &"burn", "dps": data.burn_dps, "duration": data.burn_duration})
+	if data.has("stun_duration"):
+		effects.append({"type": &"stun", "duration": data.stun_duration})
 	return effects

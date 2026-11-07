@@ -7,7 +7,6 @@ const TELEGRAPH_COLOR := Color(1.0, 0.2, 0.2)
 const SWING_COLOR := Color(0.9, 0.9, 0.95, 0.7)
 const SWING_HIT_TIME: float = 0.1
 const SWING_FX_TIME: float = 0.15
-const ARC_POINTS: int = 10
 
 
 func _ready() -> void:
@@ -51,13 +50,8 @@ func _release_attack() -> void:
 	FadingShape.spawn(self, points, SWING_COLOR, SWING_FX_TIME, Vector2.ZERO, facing.angle())
 
 
-## Pie slice pointing along +x, in local space.
 func _sector(radius: float) -> PackedVector2Array:
-	var half := deg_to_rad(float(stats.arc) / 2.0)
-	var pts := PackedVector2Array([Vector2.ZERO])
-	for i in ARC_POINTS + 1:
-		pts.append(Vector2.from_angle(lerpf(-half, half, float(i) / ARC_POINTS)) * radius)
-	return pts
+	return Shapes.sector(radius, float(stats.arc))
 
 
 func _draw_telegraph(progress: float) -> void:

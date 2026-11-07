@@ -45,7 +45,8 @@ func _on_hurtbox_hit(info: DamageInfo) -> void:
 		return
 	health.take_damage(info.amount)
 	knockback_velocity += info.direction * info.knockback * knockback_scale
-	DamageNumber.spawn(self, info.amount)
+	if info.amount > 0:
+		DamageNumber.spawn(self, info.amount)
 	for effect in info.effects:
 		if not is_dead():
 			status.apply(effect)

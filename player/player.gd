@@ -19,10 +19,13 @@ func _ready() -> void:
 	knockback_scale = PlayerStats.KNOCKBACK_SCALE
 	super._ready()
 	health.setup(PlayerStats.MAX_HP)
+	move_slots.element_changed.connect(func(_id: StringName) -> void: queue_redraw())
 
 
 func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if status.is_stunned():
+		input_dir = Vector2.ZERO
 	if input_dir != Vector2.ZERO:
 		var new_facing := _snap_to_8(input_dir)
 		if new_facing != facing:
@@ -39,7 +42,9 @@ func _snap_to_8(dir: Vector2) -> Vector2:
 
 func _draw() -> void:
 	var r := PlayerStats.BODY_RADIUS
-	draw_circle(Vector2.ZERO, r, BODY_COLOR)
+	var color: Color = MoveData.ELEMENTS.get(move_slots.element, {}).get("color", BODY_COLOR)
+	draw_circle(Vector2.ZERO, r, color)
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 2.0)
 	# Facing marker: a small triangle just outside the body.
 	var tip := facing * (r + 10.0)
 	var side := facing.orthogonal() * 6.0

@@ -8,6 +8,8 @@ var knockback: float = 0.0
 ## Unit vector the hit pushes along. Defense moves compare it with their facing.
 var direction: Vector2 = Vector2.ZERO
 var source: Node2D = null
+## World position of the hitbox/projectile when it hit.
+var origin: Vector2 = Vector2.ZERO
 var team: int = Teams.NEUTRAL
 ## Element of the attacker. &"" = non-bender (swords, arrows, dummies).
 var element: StringName = &""

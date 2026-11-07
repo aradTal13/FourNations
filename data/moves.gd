@@ -10,6 +10,9 @@ class_name MoveData
 ##   active_time          s the move stays active after the windup
 ##   slows_during_windup  true = player walks at PlayerStats.WINDUP_SPEED_MULT
 
+## Element-select order. An element is playable once it has all four slot moves.
+const ELEMENT_ORDER: Array[StringName] = [&"fire", &"earth", &"water", &"air"]
+
 ## The four slots, in HUD order. Input action for a slot = "move_" + slot.
 const SLOTS: Array[StringName] = [&"close", &"ranged", &"defense", &"crowd"]
 
@@ -75,4 +78,72 @@ const ELEMENTS := {
 			},
 		},
 	},
+	&"earth": {
+		"name": "Earth",
+		"color": Color(0.6, 0.45, 0.28),
+		"moves": {
+			&"close": {
+				"name": "Rock Punch",
+				"script": "res://moves/earth/rock_punch.gd",
+				"cooldown": 0.5,
+				"windup": 0.12,
+				"active_time": 0.08,   # hitbox lifetime
+				"slows_during_windup": true,
+				"damage": 14,
+				"reach": 70.0,         # px from player centre
+				"arc": 100.0,          # degrees
+				"knockback": 420.0,    # big shove (~49 px); cancels enemy windups
+			},
+			&"ranged": {
+				"name": "Earth Spike",
+				"script": "res://moves/earth/earth_spike.gd",
+				"cooldown": 3.0,
+				"windup": 0.2,
+				"slows_during_windup": true,
+				"damage": 22,
+				"length": 280.0,       # px the spike line reaches (shorter at walls)
+				"width": 30.0,         # px
+				"erupt_time": 0.3,     # s to reach full length
+				"linger": 0.25,        # s the spikes stay visible after erupting
+				"knockback": 140.0,    # along the line
+			},
+			&"defense": {
+				"name": "Stone Wall",
+				"script": "res://moves/earth/stone_wall_move.gd",
+				"cooldown": 2.0,
+				"cooldown_after_end": true,
+				"active_time": 2.0,    # s the wall stands (unless broken first)
+				"hp": 40,              # damage it absorbs before breaking
+				"distance": 40.0,      # px from player centre to wall centre
+				"width": 90.0,         # px across
+				"thickness": 16.0,     # px
+				"placement_knockback": 250.0,  # shoves enemies standing where it rises
+			},
+			&"crowd": {
+				"name": "Tremor Ring",
+				"script": "res://moves/earth/tremor_ring.gd",
+				"cooldown": 12.0,
+				"active_time": 0.15,   # s for the tremor to spread fully
+				"damage": 18,
+				"start_radius": 20.0,
+				"radius": 140.0,       # px
+				"knockback": 120.0,
+				"stun_duration": 1.2,  # s
+			},
+		},
+	},
+	&"water": {
+		"name": "Water",
+		"color": Color(0.25, 0.55, 0.95),
+		"moves": {},  # not built yet
+	},
+	&"air": {
+		"name": "Air",
+		"color": Color(0.85, 0.85, 0.72),
+		"moves": {},  # not built yet
+	},
 }
+
+
+static func is_playable(element: StringName) -> bool:
+	return ELEMENTS.has(element) and ELEMENTS[element].moves.size() == SLOTS.size()

@@ -52,6 +52,12 @@ func _physics_process(delta: float) -> void:
 	var has_target := target != null and not target.is_dead()
 	var move_velocity := Vector2.ZERO
 
+	if status.is_stunned():
+		if state == State.WINDUP:
+			_cooldown = stats.cooldown
+		state = State.STAGGER
+		_state_left = 0.0
+
 	match state:
 		State.MOVE:
 			if has_target:

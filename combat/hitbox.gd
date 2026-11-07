@@ -47,6 +47,7 @@ func _make_info(target: Hurtbox) -> DamageInfo:
 	info.amount = damage
 	info.knockback = knockback
 	info.source = source
+	info.origin = global_position
 	info.team = team
 	info.element = element
 	info.is_projectile = is_projectile

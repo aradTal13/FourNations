@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://arena/training_dummy.tscn" id="3_dummy"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="4_hud"]
 [ext_resource type="Script" path="res://arena/wave_spawner.gd" id="5_waves"]
+[ext_resource type="Script" path="res://ui/element_select.gd" id="6_select"]
 
 [node name="TestArena" type="Node2D"]
 script = ExtResource("1_arena")
@@ -41,3 +42,6 @@ position = Vector2(640, 420)
 script = ExtResource("5_waves")
 
 [node name="HUD" parent="." instance=ExtResource("4_hud")]
+
+[node name="ElementSelect" type="CanvasLayer" parent="."]
+script = ExtResource("6_select")
