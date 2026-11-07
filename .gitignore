@@ -3,7 +3,6 @@
 *.translation
 # Exports
 export/
-export_presets.cfg
 # OS / editor
 .DS_Store
 Thumbs.db
@@ -12,3 +11,5 @@ Thumbs.db
 # Claude Code personal settings
 .claude/settings.local.json
 art/_preview/
+# Exported builds
+build/

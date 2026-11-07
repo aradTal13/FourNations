@@ -6,6 +6,9 @@ config_version=5
 [application]
 
 config/name="Four Nations"
+config/version="0.1.0"
+config/icon="res://art/logo/icon_256.png"
+config/windows_native_icon="res://art/logo/icon.ico"
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

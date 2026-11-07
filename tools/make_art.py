@@ -3,7 +3,7 @@
 Usage (from the project folder):
 	python tools/make_art.py              build everything
 	python tools/make_art.py fx status    build only some groups
-Groups: fx, status, arena, chars, preview, stylelock
+Groups: fx, status, arena, chars, logo, preview, stylelock
 
 Sheets are horizontal strips (one frame after another). Multi-row sheets have one
 animation per row. Frame sizes, rows and pivots are listed in data/visuals.gd.
@@ -118,6 +118,16 @@ def build_chars():
 	print("chars done")
 
 
+# ---------------------------------------------------------------- logo
+
+def build_logo():
+	import art_logo as LG
+	images = LG.icon_images()
+	save_png(images[256], out("logo/icon_256.png"))
+	LG.save_ico(images, out("logo/icon.ico"))
+	print("logo done")
+
+
 # ---------------------------------------------------------------- previews
 
 def stone_floor(w, h):
@@ -192,11 +202,12 @@ GROUPS = {
 	"status": build_status,
 	"arena": build_arena,
 	"chars": build_chars,
+	"logo": build_logo,
 	"preview": build_preview,
 	"stylelock": build_stylelock,
 }
 
 if __name__ == "__main__":
-	wanted = sys.argv[1:] or ["fx", "status", "arena", "chars"]
+	wanted = sys.argv[1:] or ["fx", "status", "arena", "chars", "logo"]
 	for g in wanted:
 		GROUPS[g]()
