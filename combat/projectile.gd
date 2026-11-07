@@ -69,12 +69,19 @@ func destroy() -> void:
 ## given (e.g. the archer who fired it), otherwise straight back the way it came.
 func reflect(new_team: int, new_source: Node2D, aim_at: Node2D = null,
 		damage_mult: float = 1.0) -> void:
+	var new_direction := -direction
+	if aim_at != null and is_instance_valid(aim_at):
+		new_direction = global_position.direction_to(aim_at.global_position)
+	redirect(new_team, new_source, new_direction, damage_mult)
+
+
+## Sends the projectile off in new_direction, now on new_team, with full range again
+## (Water's Redirect, Air Bubble's deflect).
+func redirect(new_team: int, new_source: Node2D, new_direction: Vector2,
+		damage_mult: float = 1.0) -> void:
 	team = new_team
 	source = new_source
-	if aim_at != null and is_instance_valid(aim_at):
-		direction = global_position.direction_to(aim_at.global_position)
-	else:
-		direction = -direction
+	direction = new_direction.normalized()
 	damage = roundi(damage * damage_mult)
 	_travelled = 0.0
 	_already_hit.clear()

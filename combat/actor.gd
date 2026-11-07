@@ -7,6 +7,9 @@ extends CharacterBody2D
 signal damaged(info: DamageInfo)
 signal died
 
+## Every Actor joins this group (used to find nearby enemies).
+const GROUP := &"actors"
+
 var team: int = Teams.ENEMY
 ## Element this actor bends. &"" = non-bender. Bender enemies come later.
 var element: StringName = &""
@@ -16,6 +19,8 @@ var facing: Vector2 = Vector2.DOWN
 ## 1.0 = normal, 0.5 = half knockback, 0.0 = immovable.
 var knockback_scale: float = 1.0
 var knockback_velocity: Vector2 = Vector2.ZERO
+## Incoming damage is multiplied by this (Earth's stone skin: 0.75). Minimum 1 per hit.
+var damage_taken_mult: float = 1.0
 
 @onready var health: Health = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -29,6 +34,7 @@ func _ready() -> void:
 	($CollisionShape2D.shape as CircleShape2D).radius = body_radius
 	(hurtbox.get_node("CollisionShape2D").shape as CircleShape2D).radius = body_radius
 	hurtbox.team = team
+	add_to_group(GROUP)
 	hurtbox.hit.connect(_on_hurtbox_hit)
 	health.died.connect(_on_health_died)
 	status = StatusEffects.new()
@@ -43,6 +49,7 @@ func is_dead() -> bool:
 func _on_hurtbox_hit(info: DamageInfo) -> void:
 	if is_dead():
 		return
+	info.amount = _scaled_damage(info.amount)
 	health.take_damage(info.amount)
 	knockback_velocity += info.direction * info.knockback * knockback_scale
 	if info.amount > 0:
@@ -57,8 +64,15 @@ func _on_hurtbox_hit(info: DamageInfo) -> void:
 func take_status_damage(amount: int, tint: Color) -> void:
 	if is_dead() or amount <= 0:
 		return
+	amount = _scaled_damage(amount)
 	health.take_damage(amount)
 	DamageNumber.spawn(self, amount, tint)
+
+
+func _scaled_damage(amount: int) -> int:
+	if amount <= 0 or is_equal_approx(damage_taken_mult, 1.0):
+		return amount
+	return maxi(1, roundi(amount * damage_taken_mult))
 
 
 func _on_health_died() -> void:

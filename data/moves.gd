@@ -81,6 +81,7 @@ const ELEMENTS := {
 	&"earth": {
 		"name": "Earth",
 		"color": Color(0.6, 0.45, 0.28),
+		"damage_taken_mult": 0.75,  # Earth's advantage, stone skin: take 25% less damage
 		"moves": {
 			&"close": {
 				"name": "Rock Punch",
@@ -185,6 +186,7 @@ const ELEMENTS := {
 				"start_radius": 20.0,
 				"radius": 150.0,       # px
 				"knockback": 450.0,    # big outward push (~56 px); cancels windups
+				"freeze_duration": 2.25,  # Water's advantage: ~0.25 s flight + 2.0 s frozen
 			},
 		},
 	},
@@ -222,12 +224,14 @@ const ELEMENTS := {
 				"cooldown": 1.8,
 				"cooldown_after_end": true,
 				"active_time": 1.2,    # longest Defense window
-				"distance": 30.0,      # px from player centre to the bubble
-				"width": 96.0,
-				"thickness": 28.0,
-				"block_arc": 140.0,    # degrees in front that are protected
+				"radius": 46.0,        # px: bubble all around the player
+				"block_arc": 360.0,    # Air exception: blocks from every direction
 				"push_speed": 260.0,   # px/s outward for enemies inside the bubble
 				"melee_knockback": 300.0,  # shove for a blocked melee attacker
+				# Air's advantage: blocked projectiles are deflected sideways.
+				"deflect_seek_radius": 220.0,  # px: aim at an enemy this close on that side
+				"deflect_side_angle": 45.0,    # degrees: enemies must be at least this far off the shooter's line
+				"deflect_damage_mult": 1.0,
 			},
 			&"crowd": {
 				"name": "Cyclone",

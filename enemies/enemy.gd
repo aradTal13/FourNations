@@ -53,11 +53,25 @@ func _physics_process(delta: float) -> void:
 	var move_velocity := Vector2.ZERO
 
 	if status.is_stunned():
+		# Stunned or frozen: held in STAGGER (no walking, no attacks). Any stagger time
+		# left over from a hard hit still plays out after the stun ends.
 		if state == State.WINDUP:
 			_cooldown = stats.cooldown
-		state = State.STAGGER
-		_state_left = 0.0
+		if state != State.STAGGER:
+			state = State.STAGGER
+			_state_left = 0.0
+	else:
+		move_velocity = _update_state(delta, target, has_target)
 
+	velocity = move_velocity * status.speed_mult() + knockback_velocity
+	move_and_slide()
+	decay_knockback(delta)
+	queue_redraw()
+
+
+## Advances MOVE / WINDUP / RECOVER / STAGGER and returns the walking velocity.
+func _update_state(delta: float, target: Player, has_target: bool) -> Vector2:
+	var move_velocity := Vector2.ZERO
 	match state:
 		State.MOVE:
 			if has_target:
@@ -80,11 +94,7 @@ func _physics_process(delta: float) -> void:
 			_state_left -= delta
 			if _state_left <= 0.0:
 				state = State.MOVE
-
-	velocity = move_velocity * status.speed_mult() + knockback_velocity
-	move_and_slide()
-	decay_knockback(delta)
-	queue_redraw()
+	return move_velocity
 
 
 func _on_damaged(info: DamageInfo) -> void:

@@ -150,13 +150,15 @@ func make_hitbox(shape: Shape2D, damage: int, knockback: float, direction: Vecto
 
 
 ## Status effects this move applies, built from optional data keys
-## (burn_dps + burn_duration, stun_duration, slow_amount + slow_duration).
+## (burn_dps + burn_duration, stun_duration, freeze_duration, slow_amount + slow_duration).
 func status_effects() -> Array[Dictionary]:
 	var effects: Array[Dictionary] = []
 	if data.has("burn_dps"):
 		effects.append({"type": &"burn", "dps": data.burn_dps, "duration": data.burn_duration})
 	if data.has("stun_duration"):
 		effects.append({"type": &"stun", "duration": data.stun_duration})
+	if data.has("freeze_duration"):
+		effects.append({"type": &"freeze", "duration": data.freeze_duration})
 	if data.has("slow_amount"):
 		effects.append({"type": &"slow", "amount": data.slow_amount, "duration": data.slow_duration})
 	return effects

@@ -2,9 +2,10 @@ class_name FrontalGuard
 extends Move
 ## Shared Defense shape: a sheet in front of the caster for active_time, aimed where
 ## the caster faced when it started (locked). Enemy projectiles that touch the sheet
-## and hits from the front are handed to the subclass; hits from behind go through.
-## Data keys: active_time, distance, width, thickness, block_arc (degrees).
-## Subclasses override _sheet_color() and the _on_* hooks (Heat Barrier, Redirect).
+## and hits from inside block_arc are handed to the subclass; other hits go through.
+## Data keys: active_time, distance, width, thickness, block_arc (degrees; 360 = all round).
+## Subclasses override _sheet_color() and the _on_* hooks (Heat Barrier, Redirect), and
+## can replace the shape entirely (Air Bubble is a 360 degree bubble).
 
 const FLICKER_SPEED: float = 0.03
 
@@ -22,8 +23,16 @@ func _extra_sheet_mask() -> int:
 	return 0
 
 
-## Outline of the sheet visual (local space, facing +x). Default: a flat slab.
-func _sheet_polygon(half: Vector2) -> PackedVector2Array:
+## Collision shape of the sheet (local space, facing +x). Default: a flat slab.
+func _sheet_shape() -> Shape2D:
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(data.thickness, data.width)
+	return shape
+
+
+## Outline of the sheet visual (local space, facing +x). Default: the slab, slightly tapered.
+func _sheet_polygon() -> PackedVector2Array:
+	var half := Vector2(data.thickness, data.width) / 2.0
 	return PackedVector2Array([
 		Vector2(-half.x, -half.y), Vector2(half.x, -half.y * 0.8),
 		Vector2(half.x, half.y * 0.8), Vector2(-half.x, half.y)])
@@ -57,23 +66,20 @@ func _on_front_melee(_info: DamageInfo) -> void:
 func _perform() -> void:
 	_dir = caster.facing
 
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(data.thickness, data.width)
 	var col := CollisionShape2D.new()
-	col.shape = shape
+	col.shape = _sheet_shape()
 
 	_sheet = Area2D.new()
 	_sheet.collision_layer = 0
 	_sheet.collision_mask = PhysicsLayers.PROJECTILES | _extra_sheet_mask()
 	_sheet.monitorable = false
-	_sheet.position = _dir * float(data.distance)
+	_sheet.position = _dir * float(data.get("distance", 0.0))
 	_sheet.rotation = _dir.angle()
 	_sheet.add_child(col)
 	_sheet.area_entered.connect(_on_sheet_area_entered)
 
-	var half := shape.size / 2.0
 	_visual = Polygon2D.new()
-	_visual.polygon = _sheet_polygon(half)
+	_visual.polygon = _sheet_polygon()
 	_visual.color = _sheet_color()
 	_sheet.add_child(_visual)
 
@@ -104,7 +110,7 @@ func _on_sheet_area_entered(area: Area2D) -> void:
 func _blocks(info: DamageInfo) -> bool:
 	var min_dot := cos(deg_to_rad(float(data.block_arc) / 2.0))
 	if info.direction.dot(_dir) > -min_dot:
-		return false  # not from the front
+		return false  # outside the protected arc (with 360 nothing is outside)
 	if info.is_projectile:
 		_on_front_projectile_hit(info)
 	else:

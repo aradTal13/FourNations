@@ -19,7 +19,15 @@ func _ready() -> void:
 	knockback_scale = PlayerStats.KNOCKBACK_SCALE
 	super._ready()
 	health.setup(PlayerStats.MAX_HP)
-	move_slots.element_changed.connect(func(_id: StringName) -> void: queue_redraw())
+	move_slots.element_changed.connect(func(_id: StringName) -> void: _on_element_changed())
+	_on_element_changed()
+
+
+## Element passives come from data/moves.gd (e.g. Earth's damage_taken_mult).
+func _on_element_changed() -> void:
+	var info: Dictionary = MoveData.ELEMENTS.get(move_slots.element, {})
+	damage_taken_mult = info.get("damage_taken_mult", 1.0)
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -31,7 +39,8 @@ func _physics_process(delta: float) -> void:
 		if new_facing != facing:
 			facing = new_facing
 			queue_redraw()
-	velocity = input_dir * PlayerStats.MOVE_SPEED * speed_multiplier * status.speed_mult() 			+ knockback_velocity
+	velocity = input_dir * PlayerStats.MOVE_SPEED * speed_multiplier * status.speed_mult() \
+			+ knockback_velocity
 	move_and_slide()
 	decay_knockback(delta)
 
