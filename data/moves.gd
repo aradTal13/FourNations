@@ -63,10 +63,15 @@ const ELEMENTS := {
 			},
 			&"crowd": {
 				"name": "Fire Ring",
+				"script": "res://moves/fire/fire_ring.gd",
 				"cooldown": 10.0,
-				"active_time": 0.3,    # ring expansion time
+				"active_time": 0.3,    # s for the ring to expand fully
 				"damage": 16,
+				"start_radius": 20.0,  # px
 				"radius": 130.0,       # px
+				"knockback": 220.0,    # pushed outward from the player
+				"burn_dps": 3,
+				"burn_duration": 3.0,
 			},
 		},
 	},
