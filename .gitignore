@@ -11,3 +11,4 @@ Thumbs.db
 *.tmp
 # Claude Code personal settings
 .claude/settings.local.json
+art/_preview/
