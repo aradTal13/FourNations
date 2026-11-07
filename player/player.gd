@@ -10,8 +10,11 @@ var facing: Vector2 = Vector2.DOWN
 ## Moves lower this during windups (see PlayerStats.WINDUP_SPEED_MULT).
 var speed_multiplier: float = 1.0
 
+@onready var move_slots: MoveSlots = $MoveSlots
+
 
 func _ready() -> void:
+	add_to_group(&"player")
 	team = Teams.PLAYER
 	body_radius = PlayerStats.BODY_RADIUS
 	knockback_scale = PlayerStats.KNOCKBACK_SCALE
