@@ -5,11 +5,16 @@ extends Node2D
 ## two TileMapLayers, also built in code: a floor layer and a dual-grid wall layer
 ## (SpriteCook 15-piece layout, see data/visuals.gd ARENA), plus torches and props.
 ## Collision is unchanged: the 1200x640 floor at ARENA_RECT.
+## On start it adds the controller for GameState.mode (modes/), opens the element picker,
+## then starts the mode.
 
 const ARENA_RECT := Rect2(40, 40, 1200, 640)
 const WALL_THICKNESS: float = 40.0
-## Test arena only: the player gets back up this long after dropping to 0 HP.
-const PLAYER_REVIVE_TIME: float = 1.5
+const MODE_SCRIPTS := {
+	ModeData.Mode.TRAINING: preload("res://modes/training_mode.gd"),
+	ModeData.Mode.WAVES: preload("res://modes/waves_mode.gd"),
+	ModeData.Mode.AGNI_KAI: preload("res://modes/agni_kai_mode.gd"),
+}
 
 ## Tile grid origin. 640 px of height is exactly 20 tiles from y = 40; the 1200 px width is
 ## 37.5 tiles, so the drawn floor is 1216 px wide (8 px under each side wall's collision).
@@ -24,11 +29,23 @@ const FRAME_BY_MASK: Array[int] = [-1, 15, 8, 9, 0, 11, 14, 7, 13, 4, 1, 10, 3, 
 const TORCH_XS: Array[float] = [200.0, 440.0, 840.0, 1080.0]
 
 
+var player: Player
+var hud: Hud
+var select: ElementSelect
+var banner: Banner
+var mode: GameMode
+
+
 func _ready() -> void:
 	y_sort_enabled = true  # bodies lower on screen draw in front
-	var dummies := get_node_or_null("Dummies") as Node2D
-	if dummies != null:
-		dummies.y_sort_enabled = true
+	player = $Player
+	hud = $HUD
+	select = $ElementSelect
+	player.position = ModeData.PLAYER_START
+	player.move_slots.set_element(GameState.player_element)
+	banner = Banner.new()
+	add_child(banner)
+	add_child(PauseMenu.new())
 	_build_floor()
 	_build_walls_art()
 	_build_props()
@@ -38,14 +55,18 @@ func _ready() -> void:
 	_add_wall(Rect2(r.position.x - t, r.end.y, r.size.x + 2.0 * t, t))           # bottom
 	_add_wall(Rect2(r.position.x - t, r.position.y, t, r.size.y))                # left
 	_add_wall(Rect2(r.end.x, r.position.y, t, r.size.y))                         # right
-	var player := get_node_or_null("Player") as Player
-	if player != null:
-		player.died.connect(_on_player_died.bind(player))
+	mode = MODE_SCRIPTS[GameState.mode].new()
+	mode.name = "Mode"
+	mode.arena = self
+	add_child(mode)
+	_begin.call_deferred()
 
 
-func _on_player_died(player: Player) -> void:
-	await get_tree().create_timer(PLAYER_REVIVE_TIME, false).timeout
-	player.health.reset()
+## Element picker first, then the mode starts.
+func _begin() -> void:
+	select.open()
+	await select.chosen
+	mode.start()
 
 
 func _add_wall(rect: Rect2) -> void:

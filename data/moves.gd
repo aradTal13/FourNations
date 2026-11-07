@@ -9,6 +9,7 @@ class_name MoveData
 ##   windup               s before the move takes effect
 ##   active_time          s the move stays active after the windup
 ##   slows_during_windup  true = player walks at PlayerStats.WINDUP_SPEED_MULT
+## Each element also has "blurb": one line for the Controls screen.
 
 ## Element-select order. An element is playable once it has all four slot moves.
 const ELEMENT_ORDER: Array[StringName] = [&"fire", &"earth", &"water", &"air"]
@@ -20,6 +21,7 @@ const ELEMENTS := {
 	&"fire": {
 		"name": "Fire",
 		"color": Color(0.95, 0.4, 0.15),
+		"blurb": "Fast and aggressive. Combo jabs, a burning fireball, a fire sheet that burns arrows away, and a burning ring.",
 		"moves": {
 			&"close": {
 				"name": "Flame Jab",
@@ -81,6 +83,7 @@ const ELEMENTS := {
 	&"earth": {
 		"name": "Earth",
 		"color": Color(0.6, 0.45, 0.28),
+		"blurb": "Heavy and defensive: takes 25% less damage. Big knockback, piercing spikes, a stone wall, and a stunning tremor.",
 		"damage_taken_mult": 0.75,  # Earth's advantage, stone skin: take 25% less damage
 		"moves": {
 			&"close": {
@@ -136,6 +139,7 @@ const ELEMENTS := {
 	&"water": {
 		"name": "Water",
 		"color": Color(0.25, 0.55, 0.95),
+		"blurb": "Flowing, with the longest reach. Ice shards slow, Redirect reflects arrows and heals, and the tidal ring freezes.",
 		"moves": {
 			&"close": {
 				"name": "Water Whip",
@@ -193,6 +197,7 @@ const ELEMENTS := {
 	&"air": {
 		"name": "Air",
 		"color": Color(0.85, 0.85, 0.72),
+		"blurb": "Mobile crowd control. Strong knockback, the fastest projectile, a 360 degree bubble that deflects shots, and a cyclone that pulls then flings.",
 		"moves": {
 			&"close": {
 				"name": "Gust Strike",

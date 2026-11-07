@@ -1,8 +1,10 @@
 class_name ElementSelect
 extends CanvasLayer
-## "Choose your element" overlay. Shown at start (pauses the game) and reopened with
-## debug_element_select (F3) to switch elements while tuning.
+## "Choose your element" overlay (pauses the game). The game mode opens it at the start
+## and waits for `chosen`. In Training it can be reopened with debug_element_select (F3).
 ## Elements without all four moves are shown greyed out.
+
+signal chosen(element: StringName)
 
 const OVERLAY_COLOR := Color(0, 0, 0, 0.7)
 const BUTTON_SIZE := Vector2(190, 120)
@@ -10,25 +12,28 @@ const BUTTON_GAP: int = 16
 const TITLE_FONT_SIZE: int = 32
 const NAME_FONT_SIZE: int = 22
 
-## Turn off to skip the screen (e.g. automated tests).
-@export var show_on_start: bool = true
+## Training only: F3 reopens the screen.
+var allow_hotkey: bool = false
 
 var _root: Control
+var _hint: Label
 
 
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
-	if show_on_start:
-		open()
-	else:
-		_root.visible = false
+	_root.visible = false
 
 
 func open() -> void:
 	_root.visible = true
+	_hint.visible = allow_hotkey
 	get_tree().paused = true
+	var last := MoveData.ELEMENT_ORDER.find(GameState.player_element)
+	var buttons := _root.find_children("*", "Button", true, false)
+	if last >= 0 and last < buttons.size():
+		(buttons[last] as Button).grab_focus()
 
 
 func close() -> void:
@@ -44,11 +49,13 @@ func choose(element: StringName) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player != null:
 		player.move_slots.set_element(element)
+	GameState.player_element = element
 	close()
+	chosen.emit(element)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_element_select"):
+	if allow_hotkey and event.is_action_pressed("debug_element_select"):
 		if is_open():
 			close()
 		else:
@@ -86,11 +93,11 @@ func _build() -> void:
 	for id in MoveData.ELEMENT_ORDER:
 		row.add_child(_make_button(id))
 
-	var hint := Label.new()
-	hint.text = "%s reopens this screen" % CooldownIcon.action_label(&"debug_element_select")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate = Color(1, 1, 1, 0.6)
-	column.add_child(hint)
+	_hint = Label.new()
+	_hint.text = "%s reopens this screen" % CooldownIcon.action_label(&"debug_element_select")
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.modulate = Color(1, 1, 1, 0.6)
+	column.add_child(_hint)
 
 
 func _make_button(id: StringName) -> Button:

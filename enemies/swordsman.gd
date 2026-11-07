@@ -41,7 +41,7 @@ func _release_attack() -> void:
 	hb.team = team
 	hb.source = self
 	hb.element = element
-	hb.damage = stats.damage
+	hb.damage = scaled_damage()
 	hb.knockback = stats.knockback
 	hb.radial = true
 	hb.lifetime = SWING_HIT_TIME

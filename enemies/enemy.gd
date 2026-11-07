@@ -21,6 +21,9 @@ var stats: Dictionary = {}
 var body_color: Color = Color.GRAY
 ## Key in Visuals.ENEMIES for this enemy's art.
 var visual: StringName = &""
+## Wave scaling, set by the spawner before the enemy is added (data/waves.gd).
+var hp_mult: float = 1.0
+var damage_mult: float = 1.0
 var state: State = State.MOVE
 
 var _state_left: float = 0.0
@@ -42,7 +45,7 @@ func _ready() -> void:
 	if not def.is_empty():
 		_sprite.setup(def, def.sheet)
 	super._ready()
-	health.setup(stats.hp)
+	health.setup(maxi(1, roundi(float(stats.hp) * hp_mult)))
 	var bar := HpOverlay.new()
 	bar.health = health
 	bar.bar_size = BAR_SIZE
@@ -55,6 +58,11 @@ func _ready() -> void:
 ## This enemy's art table from data/visuals.gd.
 func art() -> Dictionary:
 	return Visuals.ENEMIES.get(visual, {})
+
+
+## Damage of one attack after wave scaling.
+func scaled_damage() -> int:
+	return maxi(1, roundi(float(stats.damage) * damage_mult))
 
 
 func get_target() -> Player:

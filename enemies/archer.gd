@@ -43,7 +43,7 @@ func _release_attack() -> void:
 	p.team = team
 	p.source = self
 	p.element = element
-	p.damage = stats.damage
+	p.damage = scaled_damage()
 	p.knockback = stats.knockback
 	p.direction = facing
 	p.speed = stats.arrow_speed

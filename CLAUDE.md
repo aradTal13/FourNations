@@ -14,7 +14,9 @@ Prefer solutions that live in plain text files over ones that need editor work.
 
 ## Run and check
 - Open: `godot --path .` (the `godot` command points to the console exe)
-- Error check without a window: `godot --headless --path . --quit-after 120`
+- Error check without a window: `godot --headless --path . --quit-after 120` (main menu)
+  and `godot --headless --path . res://arena/test_arena.tscn --quit-after 120` (arena)
+- Screenshot run of every mode: `godot --path . res://tools/shots.tscn -- <output folder>`
 - First import: `godot --headless --path . --import`
 - Run the error check after every script change and fix problems before reporting done.
 - Platform: Windows. Godot 4.7.2.
@@ -84,14 +86,15 @@ scale: player HP 100, basic enemy HP 40, player move speed 220 px/s, 1280x720 sc
 | Defense | Air Bubble | 1.8 s (after it ends) | 0 | 1.2 s frontal shield, blocks projectiles and pushes enemies away |
 | CC | Cyclone | 9 s | 8 | 160 px radius, pulls enemies in for 1 s, then flings them outward |
 
-### Enemies (for now: non-benders only)
+### Enemies (waves: non-benders only)
 - Sword and bow enemies, no elements, so no element-advantage system yet.
 - Swordsman: melee, chases the player, short telegraphed swing (about 0.4 s windup).
 - Archer: keeps distance, fires arrows (these are projectiles, so Defense moves
   can block or reflect them).
 - Enemies should telegraph attacks clearly so Defense timing matters.
 - Starting stats: swordsman HP 40, 8 damage per hit; archer HP 25, 6 damage per arrow.
-- Bender enemies may come later. Design enemy code so elements can be added.
+- Bender enemies may come to Waves later. Design enemy code so elements can be added.
+- Agni Kai mode has one computer bender (enemies/bender.gd) using the player's moves.
 
 ### Balance goals
 - Each element can clear the test arena, but in a different way.
@@ -127,4 +130,4 @@ scale: player HP 100, basic enemy HP 40, player move speed 220 px/s, 1280x720 sc
 
 ## Not now
 Story, dialogue, overworld, inventory, save system, multiplayer, controller support,
-bender enemies.
+bender enemies in Waves.

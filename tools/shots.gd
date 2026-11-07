@@ -1,15 +1,17 @@
 extends Node
-## Screenshot run for checking art (not part of the game). Opens the test arena, uses
-## every move of every element next to the dummies, applies each status effect, spawns
-## enemy waves, and saves PNGs. Run from the project folder:
+## Screenshot run for checking the game (not part of the game). Visits the menus, plays
+## every move in Training, runs Waves to game over, and plays Agni Kai against each rival
+## element, printing which moves the AI used. Saves PNGs. Run from the project folder:
 ##   godot --path . res://tools/shots.tscn -- <output folder>
 
+const MENU := preload("res://ui/main_menu.tscn")
+const ARENA := preload("res://arena/test_arena.tscn")
+
 var _out: String = "user://shots"
-var _arena: Node
-var _player: Player
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps running while the game is paused
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_out = args[0]
@@ -28,69 +30,129 @@ func _shot(shot_name: String) -> void:
 	print("shot ", shot_name)
 
 
-func _run() -> void:
-	_arena = load("res://arena/test_arena.tscn").instantiate()
-	(_arena.get_node("ElementSelect") as ElementSelect).show_on_start = false
-	add_child(_arena)
-	_player = _arena.get_node("Player")
-	await _frames(20)
-	await _shot("00_arena")
+## Opens the arena in a mode and picks an element (the menu normally does this).
+func _arena(mode: ModeData.Mode, element: StringName) -> TestArena:
+	get_tree().paused = false
+	GameState.mode = mode
+	var arena: TestArena = ARENA.instantiate()
+	get_tree().root.add_child(arena)
+	await _frames(3)
+	arena.select.choose(element)
+	await _frames(2)
+	return arena
 
+
+func _close(node: Node) -> void:
+	get_tree().paused = false
+	for child in get_tree().root.get_children():
+		if child is CanvasLayer and child.get_parent() == get_tree().root:
+			child.queue_free()
+	node.queue_free()
+	await _frames(3)
+
+
+func _run() -> void:
+	await _frames(1)  # let the root finish setting up before adding scenes
+	await _menus()
+	await _training()
+	await _waves()
+	for element: StringName in [&"fire", &"earth", &"water", &"air"]:
+		await _agni_kai(element)
+	get_tree().quit()
+
+
+func _menus() -> void:
+	var menu := MENU.instantiate()
+	get_tree().root.add_child(menu)
+	await _frames(10)
+	await _shot("menu_1_main")
+	menu.call("_show_play")
+	await _frames(3)
+	await _shot("menu_2_play")
+	menu.call("_show_controls")
+	await _frames(3)
+	await _shot("menu_3_controls")
+	await _close(menu)
+
+
+func _training() -> void:
+	var arena := await _arena(ModeData.Mode.TRAINING, &"fire")
+	var player := arena.player
+	await _frames(10)
+	await _shot("training_1")
 	for element: StringName in MoveData.ELEMENT_ORDER:
-		_player.move_slots.set_element(element)
-		await _frames(2)
-		var i := 0
+		player.move_slots.set_element(element)
 		for slot: StringName in MoveData.SLOTS:
-			# Stand left of Dummy4 (400, 360), facing it.
-			_player.position = Vector2(310, 360)
-			_player.facing = Vector2.RIGHT
-			_player.knockback_velocity = Vector2.ZERO
-			await _frames(2)
-			var move: Move = _player.move_slots.get_move(slot)
+			player.position = Vector2(310, 360)
+			player.facing = Vector2.RIGHT
+			var move := player.move_slots.get_move(slot)
 			move.cooldown_left = 0.0
 			move.try_use()
-			var wait := {&"close": 5, &"ranged": 14, &"defense": 12, &"crowd": 10}[slot] as int
-			if element == &"earth" and slot == &"ranged":
-				wait = 20
-			if element == &"air" and slot == &"crowd":
-				wait = 30
-			await _frames(wait)
-			await _shot("%s_%d_%s" % [element, i + 1, slot])
-			i += 1
-			await _frames(70)
-		# Facing left and up, to check mirroring.
-		_player.position = Vector2(500, 360)
-		_player.facing = Vector2.LEFT
-		var close: Move = _player.move_slots.get_move(&"close")
-		close.cooldown_left = 0.0
-		close.try_use()
-		await _frames(int(close.data.get("windup", 0.0) * 60.0) + 3)  # just after the windup
-		await _shot("%s_5_close_left" % element)
-		await _frames(40)
+			await _frames(int(move.data.get("windup", 0.0) * 60.0) + 8)
+			await _shot("training_%s_%s" % [element, slot])
+			await _frames(40)
+	await _close(arena)
 
-	# Status effects on the dummies.
-	_player.position = Vector2(640, 560)
-	var d: Array = _arena.get_node("Dummies").get_children()
-	(d[0] as Actor).status.apply({"type": &"burn", "dps": 3, "duration": 3.0})
-	(d[1] as Actor).status.apply({"type": &"stun", "duration": 3.0})
-	(d[2] as Actor).status.apply({"type": &"freeze", "duration": 2.25})
-	(d[3] as Actor).status.apply({"type": &"slow", "amount": 0.4, "duration": 3.0})
-	await _frames(20)
-	await _shot("status_1")
-	await _frames(100)   # freeze is cracking now
-	await _shot("status_2_freeze_crack")
-	await _frames(18)
-	await _shot("status_3_freeze_shatter")
 
-	# Enemies.
-	var spawner: WaveSpawner = _arena.get_node("WaveSpawner")
-	_player.move_slots.set_element(&"fire")
-	_player.position = Vector2(640, 400)
-	spawner.wave_number = 2
-	spawner.spawn_next_wave()
+func _waves() -> void:
+	GameState.best_wave = 0
+	var arena := await _arena(ModeData.Mode.WAVES, &"water")
+	await _frames(70)
+	await _shot("waves_1_countdown")
+	await _frames(180)
+	await _shot("waves_2_wave1")
+	_kill_enemies(arena)
 	await _frames(20)
-	await _shot("enemies_1_spawn")
-	for k in 6:
-		await _frames(25)
-		await _shot("enemies_%d" % (k + 2))
-	get_tree().quit()
+	await _shot("waves_3_cleared")
+	await _frames(240)
+	await _shot("waves_4_wave2")
+	arena.player.health.take_damage(999)
+	await _frames(90)
+	await _shot("waves_5_game_over")
+	await _close(arena)
+
+
+func _kill_enemies(arena: Node) -> void:
+	for node in arena.get_children():
+		if node is Enemy and not (node as Enemy).is_dead():
+			(node as Enemy).health.take_damage(9999)
+
+
+func _agni_kai(rival_element: StringName) -> void:
+	GameState.opponent_override = rival_element
+	var player_element: StringName = &"fire" if rival_element != &"fire" else &"water"
+	var arena := await _arena(ModeData.Mode.AGNI_KAI, player_element)
+	var rival: Bender = null
+	for node in arena.get_children():
+		if node is Bender:
+			rival = node
+	var used := {}
+	for slot: StringName in rival.move_slots.moves:
+		used[slot] = 0
+		rival.move_slots.moves[slot].started.connect(func() -> void: used[slot] += 1)
+	await _frames(60)
+	await _shot("agni_%s_1_countdown" % rival_element)
+	await _frames(150)
+	# Player stands still, walking toward the rival now and then, firing ranged moves.
+	for k in 8:
+		var p := arena.player
+		p.position = p.position.move_toward(rival.position, 60.0)
+		p.facing = Actor.snap_to_8(rival.position - p.position)
+		if k % 2 == 0:
+			var ranged := p.move_slots.get_move(&"ranged")
+			ranged.cooldown_left = 0.0
+			ranged.try_use()
+		await _frames(45)
+		if k == 3:
+			await _shot("agni_%s_2_fight" % rival_element)
+	print("AI %s used: %s" % [rival_element, used])
+	await _shot("agni_%s_3_fight" % rival_element)
+	rival.health.take_damage(9999)
+	await _frames(30)
+	await _shot("agni_%s_4_round_won" % rival_element)
+	await _frames(300)
+	rival.health.take_damage(9999)
+	await _frames(150)
+	await _shot("agni_%s_5_result" % rival_element)
+	GameState.opponent_override = &""
+	await _close(arena)

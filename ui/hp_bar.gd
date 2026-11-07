@@ -9,6 +9,9 @@ const FONT_SIZE: int = 13
 
 var hp: int = 1
 var max_hp: int = 1
+## Text before the numbers, e.g. "HP" or the opponent's element.
+var title: String = "HP"
+var fill_color: Color = FILL_COLOR
 
 
 func _ready() -> void:
@@ -29,6 +32,6 @@ func _on_changed(new_hp: int, new_max: int) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, BAR_SIZE), BACK_COLOR)
 	var frac := float(hp) / float(max_hp)
-	draw_rect(Rect2(Vector2.ZERO, Vector2(BAR_SIZE.x * frac, BAR_SIZE.y)), FILL_COLOR)
-	draw_string(ThemeDB.fallback_font, Vector2(0, BAR_SIZE.y - 4.0), "HP %d / %d" % [hp, max_hp],
+	draw_rect(Rect2(Vector2.ZERO, Vector2(BAR_SIZE.x * frac, BAR_SIZE.y)), fill_color)
+	draw_string(ThemeDB.fallback_font, Vector2(0, BAR_SIZE.y - 4.0), "%s %d / %d" % [title, hp, max_hp],
 			HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, FONT_SIZE, Color.WHITE)
