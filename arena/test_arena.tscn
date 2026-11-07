@@ -25,6 +25,14 @@ position = Vector2(400, 360)
 [node name="Dummy5" parent="Dummies" instance=ExtResource("3_dummy")]
 position = Vector2(640, 180)
 
+[node name="Shooter" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(140, 140)
+attack = &"shoot"
+
+[node name="Swinger" parent="Dummies" instance=ExtResource("3_dummy")]
+position = Vector2(220, 560)
+attack = &"swing"
+
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(640, 420)
 

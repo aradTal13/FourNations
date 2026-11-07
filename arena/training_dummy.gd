@@ -3,9 +3,16 @@ extends Actor
 ## Stationary target. Takes hits and knockback, drifts home, respawns when destroyed.
 
 const BODY_COLOR := Color(0.6, 0.45, 0.3)
+const ATTACKER_COLORS := {
+	&"shoot": Color(0.35, 0.5, 0.7),
+	&"swing": Color(0.7, 0.3, 0.3),
+}
 const HIT_FLASH_COLOR := Color(1, 1, 1)
 const HIT_FLASH_TIME: float = 0.08
 const BAR_SIZE := Vector2(32, 4)
+
+## &"" = passive, &"shoot" or &"swing" = attacks the player (see DummyAttacker).
+@export var attack: StringName = &""
 
 var _home: Vector2
 var _flash_left: float = 0.0
@@ -21,6 +28,10 @@ func _ready() -> void:
 	damaged.connect(_on_damaged)
 	died.connect(_on_died)
 	_home = position
+	if attack != &"":
+		var attacker := DummyAttacker.new()
+		attacker.kind = attack
+		add_child(attacker)
 
 
 func _physics_process(delta: float) -> void:
@@ -59,7 +70,9 @@ func _set_active(active: bool) -> void:
 
 
 func _draw() -> void:
-	var color := HIT_FLASH_COLOR if _flash_left > 0.0 else BODY_COLOR
+	var color: Color = ATTACKER_COLORS.get(attack, BODY_COLOR)
+	if _flash_left > 0.0:
+		color = HIT_FLASH_COLOR
 	draw_circle(Vector2.ZERO, body_radius, color)
 	draw_arc(Vector2.ZERO, body_radius, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 2.0)
 	# HP bar above the dummy.

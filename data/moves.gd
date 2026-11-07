@@ -51,9 +51,15 @@ const ELEMENTS := {
 			},
 			&"defense": {
 				"name": "Heat Barrier",
+				"script": "res://moves/fire/heat_barrier.gd",
 				"cooldown": 1.5,
 				"cooldown_after_end": true,
 				"active_time": 0.8,
+				"distance": 26.0,      # px from player centre to the sheet
+				"width": 72.0,         # px across
+				"thickness": 14.0,     # px
+				"block_arc": 140.0,    # degrees in front that are protected
+				"attacker_burn_damage": 5,   # dealt to melee attackers that get blocked
 			},
 			&"crowd": {
 				"name": "Fire Ring",

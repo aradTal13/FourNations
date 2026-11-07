@@ -8,6 +8,8 @@ const FLOOR_COLOR := Color(0.18, 0.2, 0.22)
 const GRID_COLOR := Color(0.24, 0.26, 0.29)
 const WALL_COLOR := Color(0.35, 0.33, 0.3)
 const GRID_STEP: float = 40.0
+## Test arena only: the player gets back up this long after dropping to 0 HP.
+const PLAYER_REVIVE_TIME: float = 1.5
 
 
 func _ready() -> void:
@@ -17,6 +19,14 @@ func _ready() -> void:
 	_add_wall(Rect2(r.position.x - t, r.end.y, r.size.x + 2.0 * t, t))           # bottom
 	_add_wall(Rect2(r.position.x - t, r.position.y, t, r.size.y))                # left
 	_add_wall(Rect2(r.end.x, r.position.y, t, r.size.y))                         # right
+	var player := get_node_or_null("Player") as Player
+	if player != null:
+		player.died.connect(_on_player_died.bind(player))
+
+
+func _on_player_died(player: Player) -> void:
+	await get_tree().create_timer(PLAYER_REVIVE_TIME, false).timeout
+	player.health.reset()
 
 
 func _add_wall(rect: Rect2) -> void:
