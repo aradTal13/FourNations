@@ -1,3 +1,4 @@
+class_name TestArena
 extends Node2D
 ## Test arena: a walled rectangle that fits the 1280x720 screen.
 ## Walls are built in code so no editor work is needed.
