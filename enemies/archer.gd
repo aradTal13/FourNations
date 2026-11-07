@@ -15,6 +15,7 @@ var _strafe_timer: float = 0.0
 func _ready() -> void:
 	stats = EnemyStats.ARCHER
 	body_color = COLOR
+	visual = &"archer"
 	super._ready()
 	_strafe_sign = 1.0 if randf() < 0.5 else -1.0
 
@@ -49,6 +50,8 @@ func _release_attack() -> void:
 	p.max_distance = stats.range
 	p.radius = stats.arrow_radius
 	p.color = ARROW_COLOR
+	p.visual = art().get("arrow", {})
+	p.impact = art().get("arrow_break", {})
 	p.position = position + facing * (body_radius + p.radius + 2.0)
 	get_parent().add_child(p)
 

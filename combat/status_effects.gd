@@ -2,7 +2,8 @@ class_name StatusEffects
 extends Node2D
 ## Timed effects on an Actor: burn, stun, freeze and slow.
 ## Freeze works like stun (no walking or attacking) but looks icy.
-## Added automatically by Actor. Draws a small indicator around the actor.
+## Added automatically by Actor. Shows each effect with its animation from
+## data/visuals.gd (STATUS); the old drawn rings remain as a fallback for missing art.
 
 const BURN_COLOR := Color(1.0, 0.5, 0.1)
 const STUN_COLOR := Color(1.0, 0.9, 0.2)
@@ -19,7 +20,15 @@ var _freeze_left: float = 0.0
 var _slow_amount: float = 0.0
 var _slow_left: float = 0.0
 
+## Looping status sprites by effect (&"burn", &"stun", &"slow", &"freeze").
+var _sprites: Dictionary = {}
+var _block_stage: StringName = &""
+
 @onready var actor: Actor = get_parent()
+
+
+func _ready() -> void:
+	z_index = 1  # over the body sprite
 
 
 ## effect = {"type": &"burn", "dps": int, "duration": float}
@@ -77,6 +86,8 @@ func clear() -> void:
 	_freeze_left = 0.0
 	_slow_amount = 0.0
 	_slow_left = 0.0
+	for key: StringName in _sprites.keys():
+		_hide(key)
 	queue_redraw()
 
 
@@ -102,9 +113,63 @@ func _physics_process(delta: float) -> void:
 			if _burn_ticks_left == 0:
 				_burn_dps = 0
 				queue_redraw()
+	_sync_sprites()
+
+
+# --- Animations ---------------------------------------------------------------
+
+func _sync_sprites() -> void:
+	_show_loop(&"burn", &"burn", is_burning())
+	_show_loop(&"stun", &"stun", _stun_left > 0.0)
+	_show_loop(&"slow", &"slow", _slow_left > 0.0)
+	_sync_freeze()
+
+
+## Shows or hides one looping status animation.
+func _show_loop(key: StringName, art_key: StringName, on: bool) -> void:
+	if on and not _sprites.has(key) and Visuals.STATUS.has(art_key):
+		_sprites[key] = VfxSprite.spawn(self, Visuals.STATUS[art_key], Visuals.STATUS_OFFSETS[key])
+	elif not on and _sprites.has(key):
+		_hide(key)
+
+
+## Ice block: forms, holds, cracks near the end, then shatters.
+func _sync_freeze() -> void:
+	if not Visuals.STATUS.has(&"freeze_hold"):
+		return
+	if _freeze_left > 0.0:
+		if not _sprites.has(&"freeze"):
+			_set_block(&"freeze_form")
+		elif _block_stage == &"freeze_form" and not _sprites[&"freeze"].is_playing():
+			_set_block(&"freeze_hold")
+		elif _freeze_left <= Visuals.FREEZE_CRACK_TIME and _block_stage != &"freeze_crack":
+			_set_block(&"freeze_crack")
+	elif _sprites.has(&"freeze"):
+		_hide(&"freeze")
+		VfxSprite.spawn(self, Visuals.STATUS.freeze_shatter, Visuals.STATUS_OFFSETS[&"freeze"])
+
+
+## Replaces the ice block sprite with one stage (form, hold or crack).
+func _set_block(stage: StringName) -> void:
+	_hide(&"freeze")
+	var block := VfxSprite.spawn(self, Visuals.STATUS[stage], Visuals.STATUS_OFFSETS[&"freeze"],
+			0.0, false)
+	if stage == &"freeze_crack":
+		block.fit_frames_to(int(block.entry.frames), Visuals.FREEZE_CRACK_TIME)
+	_sprites[&"freeze"] = block
+	_block_stage = stage
+
+
+func _hide(key: StringName) -> void:
+	var s: Node = _sprites.get(key)
+	if is_instance_valid(s):
+		s.queue_free()
+	_sprites.erase(key)
 
 
 func _draw() -> void:
+	if not Visuals.STATUS.is_empty():
+		return  # animations handle it (see _sync_sprites)
 	var r := actor.body_radius
 	if is_frozen():
 		# Placeholder ice block over the body (real animation later).

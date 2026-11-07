@@ -14,4 +14,8 @@ func _perform() -> void:
 	hb.lifetime = data.active_time
 	hb.rotation = caster.facing.angle()
 	caster.add_child(hb)
-	FadingShape.spawn(caster, points, COLOR, FX_TIME, Vector2.ZERO, caster.facing.angle())
+	var art := Visuals.move(caster.element, slot)
+	if art.has("fx"):
+		VfxSprite.spawn(caster, art.fx, Vector2.ZERO, caster.facing.angle())
+	else:
+		FadingShape.spawn(caster, points, COLOR, FX_TIME, Vector2.ZERO, caster.facing.angle())

@@ -4,14 +4,17 @@ extends Move
 ## the caster faced when it started (locked). Enemy projectiles that touch the sheet
 ## and hits from inside block_arc are handed to the subclass; other hits go through.
 ## Data keys: active_time, distance, width, thickness, block_arc (degrees; 360 = all round).
-## Subclasses override _sheet_color() and the _on_* hooks (Heat Barrier, Redirect), and
-## can replace the shape entirely (Air Bubble is a 360 degree bubble).
+## Subclasses override the _on_* hooks (Heat Barrier, Redirect), and can replace the
+## shape entirely (Air Bubble is a 360 degree bubble).
+## Art: "sheet" (looping, while up) and optional "end" (one-shot when it drops) in
+## data/visuals.gd. Without art, a flickering polygon in _sheet_color() is drawn.
 
 const FLICKER_SPEED: float = 0.03
 
 var _dir: Vector2 = Vector2.RIGHT
 var _sheet: Area2D
 var _visual: Polygon2D
+var _art_sprite: VfxSprite
 
 
 func _sheet_color() -> Color:
@@ -78,10 +81,17 @@ func _perform() -> void:
 	_sheet.add_child(col)
 	_sheet.area_entered.connect(_on_sheet_area_entered)
 
-	_visual = Polygon2D.new()
-	_visual.polygon = _sheet_polygon()
-	_visual.color = _sheet_color()
-	_sheet.add_child(_visual)
+	var art := Visuals.move(caster.element, slot)
+	if art.has("sheet"):
+		_art_sprite = VfxSprite.spawn(_sheet, art.sheet)
+		_art_sprite.aim(0.0)
+		# Facing left: mirror instead of turning upside down (top light stays on top).
+		_art_sprite.flip_v = cos(_dir.angle()) < -0.01 and not art.sheet.get("upright", false)
+	else:
+		_visual = Polygon2D.new()
+		_visual.polygon = _sheet_polygon()
+		_visual.color = _sheet_color()
+		_sheet.add_child(_visual)
 
 	caster.add_child(_sheet)
 	caster.hurtbox.block_check = _blocks
@@ -90,12 +100,18 @@ func _perform() -> void:
 
 func _active_process(delta: float) -> void:
 	_on_guard_process(delta)
+	var flicker := 0.75 + 0.25 * sin(Time.get_ticks_msec() * FLICKER_SPEED)
 	if is_instance_valid(_visual):
-		_visual.color.a = _sheet_color().a * (0.75 + 0.25 * sin(Time.get_ticks_msec() * FLICKER_SPEED))
+		_visual.color.a = _sheet_color().a * flicker
+	if is_instance_valid(_art_sprite):
+		_art_sprite.modulate.a = 0.85 + 0.15 * flicker
 
 
 func _on_finish() -> void:
 	if is_instance_valid(_sheet):
+		var end_art: Dictionary = Visuals.move(caster.element, slot).get("end", {})
+		if not end_art.is_empty():
+			VfxSprite.spawn(caster.get_parent(), end_art, _sheet.global_position, _dir.angle())
 		_sheet.queue_free()
 	caster.hurtbox.block_check = Callable()
 

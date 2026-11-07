@@ -35,7 +35,12 @@ func _perform() -> void:
 	hb.rotation = dir.angle()
 	caster.add_child(hb)
 
-	# Placeholder visual: a tapered flame tongue.
+	var art := Visuals.move(caster.element, slot)
+	var fx_key := "fx_finisher" if finisher else "fx"
+	if art.has(fx_key):
+		VfxSprite.spawn(caster, art[fx_key], Vector2.ZERO, dir.angle())
+		return
+	# Fallback placeholder: a tapered flame tongue.
 	var half := width / 2.0
 	var flame := PackedVector2Array([
 		Vector2(caster.body_radius * 0.5, -half * 0.6),

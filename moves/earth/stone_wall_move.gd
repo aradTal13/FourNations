@@ -13,6 +13,7 @@ func _perform() -> void:
 	_wall.max_hp = data.hp
 	_wall.team = caster.team
 	_wall.shove_knockback = data.placement_knockback
+	_wall.art = Visuals.move(caster.element, slot)
 	_wall.position = caster.position + caster.facing * float(data.distance)
 	_wall.rotation = caster.facing.angle()
 	_wall.broken.connect(cancel)  # ends the move early -> cooldown starts

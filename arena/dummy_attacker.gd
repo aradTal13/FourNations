@@ -62,6 +62,8 @@ func _release() -> void:
 		p.max_distance = stats.range
 		p.radius = stats.radius
 		p.color = SHOT_COLOR
+		p.visual = Visuals.ENEMIES.archer.arrow
+		p.impact = Visuals.ENEMIES.archer.arrow_break
 		p.position = dummy.position + _aim * (dummy.body_radius + p.radius + 2.0)
 		dummy.get_parent().add_child(p)
 	else:

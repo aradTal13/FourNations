@@ -42,13 +42,8 @@ func spawn_next_wave() -> void:
 
 
 func _spawn_with_marker(kind: StringName, pos: Vector2) -> void:
-	var marker := RingFx.new()
-	marker.color = MARKER_COLOR
-	marker.radius = 16.0
-	marker.width = 3.0
-	marker.position = pos
-	add_child(marker)
-	marker.fade_out(WaveData.SPAWN_MARKER_TIME)
+	var marker := VfxSprite.spawn(self, Visuals.FX.spawn_marker, pos)
+	get_tree().create_timer(WaveData.SPAWN_MARKER_TIME, false).timeout.connect(marker.queue_free)
 	await get_tree().create_timer(WaveData.SPAWN_MARKER_TIME, false).timeout
 	var enemy: Enemy = SCENES[kind].instantiate()
 	enemy.position = pos

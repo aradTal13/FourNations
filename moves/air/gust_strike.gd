@@ -16,7 +16,11 @@ func _perform() -> void:
 	hb.lifetime = data.active_time
 	hb.rotation = caster.facing.angle()
 	caster.add_child(hb)
-	# Placeholder visual: a few thin wind streaks inside the cone.
+	var art := Visuals.move(caster.element, slot)
+	if art.has("fx"):
+		VfxSprite.spawn(caster, art.fx, Vector2.ZERO, caster.facing.angle())
+		return
+	# Fallback placeholder: a few thin wind streaks inside the cone.
 	var half := deg_to_rad(arc / 2.0)
 	for i in STREAKS:
 		var a := lerpf(-half * 0.7, half * 0.7, float(i) / (STREAKS - 1))

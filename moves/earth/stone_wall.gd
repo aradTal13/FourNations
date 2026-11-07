@@ -3,6 +3,8 @@ extends StaticBody2D
 ## A solid slab of rock raised by the Stone Wall move. Blocks movement and
 ## projectiles (it is on the WORLD layer), and has its own HP via a player-team
 ## Hurtbox so enemy attacks wear it down. Emits `broken` at 0 HP.
+## Art: "rise", "stand" (one frame per crack stage) and "crumble" in data/visuals.gd.
+## Without art it is drawn as a rectangle.
 
 signal broken
 
@@ -22,7 +24,10 @@ var shove_knockback: float = 250.0
 
 var health: Health
 var hurtbox: Hurtbox
+## Optional art table (Visuals.move(&"earth", &"defense")).
+var art: Dictionary = {}
 var _gone: bool = false
+var _sprite: AnimatedSprite2D
 
 
 func _ready() -> void:
@@ -53,6 +58,17 @@ func _ready() -> void:
 	hurtbox.hit.connect(_on_hit)
 
 	_shove_overlapping()
+	if art.has("rise"):
+		_sprite = AnimatedSprite2D.new()
+		_sprite.sprite_frames = SheetFrames.multi(
+				{&"rise": art.rise, &"stand": art.stand, &"crumble": art.crumble})
+		# Facing left: show it mirrored rather than upside down.
+		_sprite.flip_h = cos(global_rotation) < -0.01
+		_sprite.flip_v = _sprite.flip_h
+		add_child(_sprite)
+		_sprite.play(&"rise")
+		_sprite.animation_finished.connect(_on_sprite_finished)
+		health.changed.connect(func(_hp: int, _max: int) -> void: _show_cracks())
 
 
 ## Two end points of the wall's centre line, in world space (for line-of-attack checks).
@@ -72,6 +88,8 @@ func crumble() -> void:
 	remove_from_group(GROUP)  # a crumbling wall no longer counts as a wall
 	set_deferred("collision_layer", 0)
 	hurtbox.set_deferred("monitorable", false)
+	if _sprite != null:
+		_sprite.play(&"crumble")
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, CRUMBLE_TIME)
 	tween.tween_callback(queue_free)
@@ -105,7 +123,24 @@ func _shove_overlapping() -> void:
 	add_child(hb)
 
 
+func _on_sprite_finished() -> void:
+	if _sprite.animation == &"rise":
+		_show_cracks()
+
+
+## Crack stage 0..3 from the wall's HP (frame of the "stand" animation).
+func _show_cracks() -> void:
+	if _gone or _sprite.animation == &"rise" and _sprite.is_playing():
+		return
+	var damage_frac := 1.0 - float(health.hp) / float(health.max_hp)
+	_sprite.animation = &"stand"
+	_sprite.frame = clampi(int(damage_frac * 4.0), 0, 3)
+	_sprite.pause()
+
+
 func _draw() -> void:
+	if _sprite != null:
+		return
 	var rect := Rect2(-size / 2.0, size)
 	draw_rect(rect, COLOR)
 	draw_rect(rect, EDGE_COLOR, false, 2.0)

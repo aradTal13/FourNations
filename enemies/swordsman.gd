@@ -12,6 +12,7 @@ const SWING_FX_TIME: float = 0.15
 func _ready() -> void:
 	stats = EnemyStats.SWORDSMAN
 	body_color = COLOR
+	visual = &"swordsman"
 	super._ready()
 
 
@@ -47,7 +48,10 @@ func _release_attack() -> void:
 	hb.rotation = facing.angle()
 	hb.add_child(col)
 	add_child(hb)
-	FadingShape.spawn(self, points, SWING_COLOR, SWING_FX_TIME, Vector2.ZERO, facing.angle())
+	if art().has("swing"):
+		VfxSprite.spawn(self, art().swing, Vector2.ZERO, facing.angle())
+	else:
+		FadingShape.spawn(self, points, SWING_COLOR, SWING_FX_TIME, Vector2.ZERO, facing.angle())
 
 
 func _sector(radius: float) -> PackedVector2Array:

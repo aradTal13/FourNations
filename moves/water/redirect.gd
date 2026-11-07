@@ -41,3 +41,4 @@ func _on_parry() -> void:
 	_healed = true
 	caster.health.heal(data.heal)
 	DamageNumber.spawn_text(caster, "+%d" % int(data.heal), HEAL_COLOR)
+	VfxSprite.spawn(caster, Visuals.FX.heal, Vector2(0, Visuals.FEET_Y))

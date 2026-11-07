@@ -19,6 +19,7 @@ func _perform() -> void:
 	line.erupt_time = data.erupt_time
 	line.linger = data.linger
 	line.hitbox = hb
+	line.art = Visuals.move(caster.element, slot)
 	line.position = origin
 	line.rotation = dir.angle()
 	caster.get_parent().add_child(line)

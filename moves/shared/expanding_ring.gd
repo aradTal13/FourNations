@@ -3,7 +3,8 @@ extends Move
 ## Shared Crowd Control shape: a ring expands around the caster over active_time,
 ## hitting everything inside once and pushing it outward.
 ## Data keys: damage, start_radius, radius, knockback, active_time, plus status keys.
-## Subclasses override _ring_color() / _ring_spokes() for their look.
+## Art: the "ring" entry in data/visuals.gd, timed so its expand frames take active_time.
+## Without art it falls back to the placeholder RingFx (_ring_color() / _ring_spokes()).
 
 const FADE_TIME: float = 0.2
 
@@ -32,6 +33,12 @@ func _perform() -> void:
 	_hitbox.effects = status_effects()
 	caster.add_child(_hitbox)
 
+	var art: Dictionary = Visuals.move(caster.element, slot).get("ring", {})
+	if not art.is_empty():
+		var fx := VfxSprite.spawn(caster, art)
+		fx.fit_frames_to(int(art.expand_frames), float(data.active_time))
+		fx.scale = Vector2.ONE * (float(data.radius) / float(art.art_radius))
+		return
 	_ring = RingFx.new()
 	_ring.color = _ring_color()
 	_ring.spokes = _ring_spokes()

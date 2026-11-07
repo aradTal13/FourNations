@@ -3,8 +3,9 @@ extends Actor
 ## Shared enemy shell: faces the player, moves, telegraphs, attacks, recovers.
 ##   MOVE -> WINDUP (telegraph, aim locked) -> RECOVER -> MOVE
 ##   A hard hit during WINDUP -> STAGGER (attack cancelled).
-## Subclasses set `stats` and `body_color` before super._ready() and override
-## _desired_velocity(), _wants_to_attack(), _release_attack(), _draw_telegraph().
+## Subclasses set `stats`, `body_color` and `visual` (key in Visuals.ENEMIES) before
+## super._ready() and override _desired_velocity(), _wants_to_attack(), _release_attack(),
+## _draw_telegraph(). The body is a CharacterSprite; the telegraph is still drawn under it.
 
 enum State { MOVE, WINDUP, RECOVER, STAGGER, DYING }
 
@@ -12,15 +13,21 @@ const HIT_FLASH_TIME: float = 0.08
 const RELEASE_FLASH_TIME: float = 0.1   # body glows just before the attack lands
 const RELEASE_FLASH_COLOR := Color(1.0, 0.95, 0.6)
 const DEATH_FADE_TIME: float = 0.3
+const DEATH_ANIM_TIME: float = 0.4    # body falls before it fades (visual only)
+const STAGGER_FLASH: float = 0.35
 const BAR_SIZE := Vector2(30, 4)
 
 var stats: Dictionary = {}
 var body_color: Color = Color.GRAY
+## Key in Visuals.ENEMIES for this enemy's art.
+var visual: StringName = &""
 var state: State = State.MOVE
 
 var _state_left: float = 0.0
 var _cooldown: float = 0.0
 var _hit_flash: float = 0.0
+var _walk_velocity: Vector2 = Vector2.ZERO
+var _sprite: CharacterSprite
 
 
 func _ready() -> void:
@@ -28,11 +35,26 @@ func _ready() -> void:
 	body_radius = stats.radius
 	knockback_scale = stats.knockback_scale
 	element = stats.get("element", &"")
+	VfxSprite.spawn(self, Visuals.FX.shadow, Vector2(0, Visuals.FEET_Y))
+	_sprite = CharacterSprite.new()
+	add_child(_sprite)
+	var def: Dictionary = art()
+	if not def.is_empty():
+		_sprite.setup(def, def.sheet)
 	super._ready()
 	health.setup(stats.hp)
+	var bar := HpOverlay.new()
+	bar.health = health
+	bar.bar_size = BAR_SIZE
+	add_child(bar)
 	damaged.connect(_on_damaged)
 	died.connect(_on_died)
 	_cooldown = stats.get("first_attack_delay", 0.5)
+
+
+## This enemy's art table from data/visuals.gd.
+func art() -> Dictionary:
+	return Visuals.ENEMIES.get(visual, {})
 
 
 func get_target() -> Player:
@@ -66,6 +88,8 @@ func _physics_process(delta: float) -> void:
 	velocity = move_velocity * status.speed_mult() + knockback_velocity
 	move_and_slide()
 	decay_knockback(delta)
+	_walk_velocity = move_velocity
+	_update_body()
 	queue_redraw()
 
 
@@ -109,9 +133,37 @@ func _on_died() -> void:
 	state = State.DYING
 	$CollisionShape2D.set_deferred("disabled", true)
 	hurtbox.set_deferred("monitorable", false)
+	_sprite.flash(Color.WHITE, 0.0)
+	_sprite.speed_scale = 1.0
+	_sprite.show_anim(&"death", facing)
+	queue_redraw()
 	var tween := create_tween()
+	tween.tween_interval(DEATH_ANIM_TIME)
 	tween.tween_property(self, "modulate:a", 0.0, DEATH_FADE_TIME)
 	tween.tween_callback(queue_free)
+
+
+func _update_body() -> void:
+	var anim: StringName = &"idle"
+	match state:
+		State.MOVE:
+			anim = &"walk" if _walk_velocity.length() > 5.0 else &"idle"
+		State.WINDUP:
+			anim = &"windup"
+		State.RECOVER:
+			anim = &"attack"
+		State.STAGGER:
+			anim = &"hurt"
+	_sprite.show_anim(anim, facing)
+	_sprite.speed_scale = 0.0 if status.is_frozen() else 1.0
+	if _hit_flash > 0.0:
+		_sprite.flash(Color.WHITE, 1.0)
+	elif state == State.WINDUP and _state_left <= RELEASE_FLASH_TIME:
+		_sprite.flash(RELEASE_FLASH_COLOR, 0.75)
+	elif state == State.STAGGER:
+		_sprite.flash(Color.WHITE, STAGGER_FLASH)
+	else:
+		_sprite.flash(Color.WHITE, 0.0)
 
 
 # --- Override in subclasses -------------------------------------------------
@@ -137,26 +189,15 @@ func _draw_telegraph(_progress: float) -> void:
 
 
 # --- Drawing ----------------------------------------------------------------
+# The telegraph is drawn by this node, so it sits under the body sprite. The old body
+# circle and facing marker only show with the F1 hitbox view.
 
 func _draw() -> void:
 	if state == State.WINDUP:
 		_draw_telegraph(windup_progress())
-	var color := body_color
-	if _hit_flash > 0.0:
-		color = Color.WHITE
-	elif state == State.WINDUP and _state_left <= RELEASE_FLASH_TIME:
-		color = RELEASE_FLASH_COLOR
-	elif state == State.STAGGER:
-		color = body_color.lightened(0.35)
-	draw_circle(Vector2.ZERO, body_radius, color)
-	draw_arc(Vector2.ZERO, body_radius, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 2.0)
-	# Facing marker.
-	var tip := facing * (body_radius + 7.0)
-	var base := facing * (body_radius + 1.0)
-	var side := facing.orthogonal() * 4.0
-	draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(0, 0, 0, 0.7))
-	# HP bar.
-	var top_left := Vector2(-BAR_SIZE.x / 2.0, -body_radius - 10.0)
-	draw_rect(Rect2(top_left, BAR_SIZE), Color(0, 0, 0, 0.6))
-	var frac := float(health.hp) / float(health.max_hp)
-	draw_rect(Rect2(top_left, Vector2(BAR_SIZE.x * frac, BAR_SIZE.y)), Color(0.9, 0.2, 0.2))
+	if Debug.show_hitboxes:
+		draw_arc(Vector2.ZERO, body_radius, 0.0, TAU, 32, body_color, 2.0)
+		var tip := facing * (body_radius + 7.0)
+		var base := facing * (body_radius + 1.0)
+		var side := facing.orthogonal() * 4.0
+		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), body_color)

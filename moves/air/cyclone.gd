@@ -12,6 +12,7 @@ const FLING_HIT_TIME: float = 0.1
 
 var _area: Area2D
 var _ring: RingFx
+var _swirl: VfxSprite
 var _caught: Array[Actor] = []
 var _t: float = 0.0
 
@@ -30,6 +31,12 @@ func _perform() -> void:
 	_area.add_child(col)
 	caster.add_child(_area)
 
+	var art := Visuals.move(caster.element, slot)
+	if art.has("swirl"):
+		# The swirl art tightens from radius to hold_radius over its frames.
+		_swirl = VfxSprite.spawn(caster, art.swirl)
+		_swirl.fit_frames_to(int(art.swirl.frames), float(data.active_time))
+		return
 	_ring = RingFx.new()
 	_ring.color = COLOR
 	_ring.width = 3.0
@@ -81,6 +88,8 @@ func _on_finish() -> void:
 		_area.queue_free()
 	if is_instance_valid(_ring):
 		_ring.fade_out(FADE_TIME)
+	if is_instance_valid(_swirl):
+		_swirl.queue_free()
 	for target in _caught:
 		if is_instance_valid(target):
 			target.knockback_velocity = Vector2.ZERO
@@ -99,6 +108,11 @@ func _fling() -> void:
 		var fx: Array[Dictionary] = [{"type": &"stun", "duration": data.fling_stun}]
 		hb.effects = fx
 	caster.add_child(hb)
+	var fling: Dictionary = Visuals.move(caster.element, slot).get("fling", {})
+	if not fling.is_empty():
+		var fx := VfxSprite.spawn(caster, fling)
+		fx.scale = Vector2.ONE * (float(data.fling_radius) / float(fling.art_radius))
+		return
 	var burst := RingFx.new()
 	burst.color = FLING_COLOR
 	burst.radius = data.fling_radius

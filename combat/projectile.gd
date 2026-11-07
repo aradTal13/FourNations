@@ -11,6 +11,12 @@ var max_distance: float = 300.0
 var radius: float = 6.0
 var color: Color = Color.WHITE
 var pierce: bool = false
+## Art from data/visuals.gd: a looping sprite while flying and a one-shot on impact.
+## Empty = the old placeholder circle and puff.
+var visual: Dictionary = {}
+var impact: Dictionary = {}
+
+var _sprite: VfxSprite
 
 var _travelled: float = 0.0
 var _dead: bool = false
@@ -28,6 +34,8 @@ func _ready() -> void:
 	collision_layer = PhysicsLayers.PROJECTILES
 	collision_mask = PhysicsLayers.HURTBOXES | PhysicsLayers.WORLD
 	monitorable = true  # so Defense areas can see it
+	if not visual.is_empty():
+		_sprite = VfxSprite.spawn(self, visual, Vector2.ZERO, direction.angle())
 	body_entered.connect(func(_body: Node2D) -> void: destroy())
 
 
@@ -58,10 +66,13 @@ func destroy() -> void:
 	_dead = true
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
-	var puff := PackedVector2Array()
-	for i in 8:
-		puff.append(Vector2.from_angle(TAU * i / 8.0) * radius * 1.8)
-	FadingShape.spawn(get_parent(), puff, Color(color, 0.6), PUFF_TIME, position)
+	if not impact.is_empty():
+		VfxSprite.spawn(get_parent(), impact, position, direction.angle())
+	else:
+		var puff := PackedVector2Array()
+		for i in 8:
+			puff.append(Vector2.from_angle(TAU * i / 8.0) * radius * 1.8)
+		FadingShape.spawn(get_parent(), puff, Color(color, 0.6), PUFF_TIME, position)
 	queue_free()
 
 
@@ -85,12 +96,15 @@ func redirect(new_team: int, new_source: Node2D, new_direction: Vector2,
 	damage = roundi(damage * damage_mult)
 	_travelled = 0.0
 	_already_hit.clear()
+	if is_instance_valid(_sprite):
+		_sprite.aim(direction.angle())
 	queue_redraw()
 
 
 func _draw() -> void:
-	var back := -direction.normalized() * radius * 2.5
-	draw_line(Vector2.ZERO, back, Color(color, 0.45), radius * 1.2)
-	draw_circle(Vector2.ZERO, radius, color)
+	if visual.is_empty():
+		var back := -direction.normalized() * radius * 2.5
+		draw_line(Vector2.ZERO, back, Color(color, 0.45), radius * 1.2)
+		draw_circle(Vector2.ZERO, radius, color)
 	if Debug.show_hitboxes:
 		DebugDraw.draw_shapes(self, DEBUG_COLOR)

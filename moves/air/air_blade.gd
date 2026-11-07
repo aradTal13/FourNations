@@ -16,5 +16,8 @@ func _perform() -> void:
 	p.max_distance = data.range
 	p.radius = data.radius
 	p.color = COLOR
+	var art := Visuals.move(caster.element, slot)
+	p.visual = art.get("projectile", {})
+	p.impact = art.get("impact", {})
 	p.position = caster.position + caster.facing * (caster.body_radius + p.radius)
 	caster.get_parent().add_child(p)

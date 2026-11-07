@@ -54,6 +54,8 @@ func _on_hurtbox_hit(info: DamageInfo) -> void:
 	knockback_velocity += info.direction * info.knockback * knockback_scale
 	if info.amount > 0:
 		DamageNumber.spawn(self, info.amount)
+		VfxSprite.spawn(get_parent(), Visuals.FX.hit_spark,
+				position + Vector2(randf_range(-6.0, 6.0), randf_range(-14.0, 2.0)))
 	for effect in info.effects:
 		if not is_dead():
 			status.apply(effect)
