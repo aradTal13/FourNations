@@ -1,28 +1,21 @@
 extends Control
 ## Start screen, built in code: Play (Waves / Agni Kai), Training, Controls, Exit.
-## Key names on the Controls panel come from the named input actions, so remapping
-## a key in project.godot updates this screen too.
+## Controls lets the player rebind keys: click a key button, then press the new key or
+## mouse button (Esc cancels). Rows come from data/controls.gd; KeyBindings saves them.
 
 const TITLE_FONT_SIZE: int = 64
 const CHAR_SCALE: float = 3.0
 const CHAR_GAP: float = 150.0
-## Controls panel: label and the input actions it shows.
-const KEY_ROWS := [
-	["Move", [&"move_up", &"move_left", &"move_down", &"move_right"]],
-	["Close attack", [&"move_close"]],
-	["Ranged attack", [&"move_ranged"]],
-	["Defense", [&"move_defense"]],
-	["Crowd control", [&"move_crowd"]],
-	["Pause", [&"pause"]],
-]
-const TRAINING_KEY_ROWS := [
-	["Show hitboxes", [&"debug_hitboxes"]],
-	["Spawn a wave", [&"debug_next_wave"]],
-	["Switch element", [&"debug_element_select"]],
-]
+const KEY_BUTTON_SIZE := Vector2(130, 24)
+const KEY_LABEL_WIDTH: float = 130.0
+const WAITING_TEXT := "Press a key..."
 
 var _panel: VBoxContainer
 var _characters: Control
+## action -> its key button on the Controls panel.
+var _key_buttons: Dictionary = {}
+## Action waiting for a new key (&"" = none).
+var _waiting: StringName = &""
 
 
 func _ready() -> void:
@@ -98,6 +91,7 @@ func _focus_first() -> void:
 
 
 func _show_main() -> void:
+	_waiting = &""
 	_clear_panel()
 	_characters.visible = true
 	_panel.add_child(MenuStyle.button("Play", _show_play))
@@ -134,10 +128,13 @@ func _show_controls() -> void:
 	keys.add_theme_constant_override("separation", 6)
 	row.add_child(keys)
 	keys.add_child(MenuStyle.label("Controls", 24, MenuStyle.ACCENT))
-	keys.add_child(_key_grid(KEY_ROWS))
+	_key_buttons.clear()
+	_waiting = &""
+	keys.add_child(MenuStyle.label("Click a key to change it", 13, Color(1, 1, 1, 0.7)))
+	keys.add_child(_key_grid(ControlsData.ROWS))
 	keys.add_child(MenuStyle.label("Training only", 18, MenuStyle.ACCENT))
-	keys.add_child(_key_grid(TRAINING_KEY_ROWS))
-	var note := MenuStyle.label("Moves aim where you face.\nCrowd control hits all around you.", 14, Color(1, 1, 1, 0.7))
+	keys.add_child(_key_grid(ControlsData.TRAINING_ROWS))
+	var note := MenuStyle.label("Arrow keys also move.\nMoves aim where you face.", 13, Color(1, 1, 1, 0.7))
 	keys.add_child(note)
 
 	var elements := VBoxContainer.new()
@@ -156,9 +153,13 @@ func _show_controls() -> void:
 			names.append(info.moves[slot].name)
 		elements.add_child(MenuStyle.label("  " + "  ·  ".join(names), 13, Color(1, 1, 1, 0.65)))
 
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 16)
+	_panel.add_child(buttons)
+	buttons.add_child(MenuStyle.button("Reset keys", _reset_keys))
 	var back := MenuStyle.button("Back", _show_main)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_panel.add_child(back)
+	buttons.add_child(back)
 	back.call_deferred("grab_focus")
 
 
@@ -166,11 +167,58 @@ func _key_grid(rows: Array) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 4)
-	for r: Array in rows:
-		grid.add_child(MenuStyle.label(r[0], 16))
-		var names: Array[String] = []
-		for action: StringName in r[1]:
-			names.append(CooldownIcon.action_label(action))
-		grid.add_child(MenuStyle.label(" ".join(names), 16, MenuStyle.ACCENT.lightened(0.3)))
+	grid.add_theme_constant_override("v_separation", 3)
+	for row: Dictionary in rows:
+		var name_label := MenuStyle.label(row.label, 15)
+		name_label.custom_minimum_size.x = KEY_LABEL_WIDTH
+		grid.add_child(name_label)
+		var action: StringName = row.action
+		var b := Button.new()
+		b.custom_minimum_size = KEY_BUTTON_SIZE
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", MenuStyle.ACCENT.lightened(0.3))
+		b.add_theme_stylebox_override("normal", MenuStyle.box(MenuStyle.BASE.darkened(0.2), Color(0, 0, 0, 0), 2.0))
+		b.add_theme_stylebox_override("hover", MenuStyle.box(MenuStyle.BASE, MenuStyle.ACCENT, 2.0))
+		b.add_theme_stylebox_override("focus", MenuStyle.box(MenuStyle.BASE, MenuStyle.ACCENT, 2.0))
+		b.add_theme_stylebox_override("pressed", MenuStyle.box(MenuStyle.ACCENT.darkened(0.4), MenuStyle.ACCENT, 2.0))
+		b.pressed.connect(_start_rebind.bind(action))
+		grid.add_child(b)
+		_key_buttons[action] = b
+	_refresh_keys()
 	return grid
+
+
+func _refresh_keys() -> void:
+	for action: StringName in _key_buttons:
+		var b: Button = _key_buttons[action]
+		if is_instance_valid(b):
+			b.text = WAITING_TEXT if action == _waiting else CooldownIcon.action_label(action)
+
+
+func _start_rebind(action: StringName) -> void:
+	_waiting = action
+	_refresh_keys()
+
+
+func _reset_keys() -> void:
+	_waiting = &""
+	KeyBindings.reset_defaults()
+	_refresh_keys()
+
+
+## While waiting, the next key or mouse press becomes the binding (Esc cancels).
+func _input(event: InputEvent) -> void:
+	if _waiting == &"" or not KeyBindings.is_bindable(event):
+		return
+	get_viewport().set_input_as_handled()
+	var key := event as InputEventKey
+	if key != null and (key.physical_keycode == KEY_ESCAPE or key.keycode == KEY_ESCAPE):
+		_waiting = &""
+		_refresh_keys()
+		return
+	var action := _waiting
+	_waiting = &""
+	KeyBindings.rebind(action, event)
+	_refresh_keys()
+	if _key_buttons.has(action):
+		(_key_buttons[action] as Button).grab_focus()

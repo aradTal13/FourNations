@@ -78,6 +78,10 @@ static func action_label(action: StringName) -> String:
 				return "RMB"
 			MOUSE_BUTTON_MIDDLE:
 				return "MMB"
+			MOUSE_BUTTON_XBUTTON1:
+				return "Mouse 4"
+			MOUSE_BUTTON_XBUTTON2:
+				return "Mouse 5"
 	if ev is InputEventKey:
 		return (ev as InputEventKey).as_text_physical_keycode()
 	return ev.as_text()

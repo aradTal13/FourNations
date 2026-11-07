@@ -72,7 +72,53 @@ func _menus() -> void:
 	menu.call("_show_controls")
 	await _frames(3)
 	await _shot("menu_3_controls")
+	await _rebind_check(menu)
 	await _close(menu)
+
+
+func _key(code: Key) -> InputEventKey:
+	var k := InputEventKey.new()
+	k.physical_keycode = code
+	k.pressed = true
+	return k
+
+
+func _check(what: String, ok: bool) -> void:
+	print("%s %s" % ["PASS" if ok else "FAIL", what])
+
+
+## Key rebinding: swap rule, saving, the Controls screen flow, and reset.
+func _rebind_check(menu: Node) -> void:
+	KeyBindings.reset_defaults()
+	var r := _key(KEY_R)
+	KeyBindings.rebind(&"move_defense", r)
+	_check("R triggers Defense", InputMap.event_is_action(r, &"move_defense"))
+	KeyBindings.rebind(&"move_close", r)
+	_check("R moved to Close", InputMap.event_is_action(r, &"move_close"))
+	_check("Defense took Close's old key (LMB)",
+			CooldownIcon.action_label(&"move_defense") == "LMB"
+			and not InputMap.event_is_action(r, &"move_defense"))
+	KeyBindings.reload()
+	_check("saved bindings survive a reload", CooldownIcon.action_label(&"move_close") == "R"
+			and CooldownIcon.action_label(&"move_defense") == "LMB")
+	# The screen flow: click Crowd control's key, press F.
+	menu.call("_start_rebind", &"move_crowd")
+	await _frames(2)
+	await _shot("menu_4_rebind_waiting")
+	Input.parse_input_event(_key(KEY_F))
+	await _frames(3)
+	_check("screen rebind: Crowd control = F", CooldownIcon.action_label(&"move_crowd") == "F")
+	await _shot("menu_5_rebound")
+	menu.call("_start_rebind", &"move_crowd")
+	Input.parse_input_event(_key(KEY_ESCAPE))
+	await _frames(3)
+	_check("Esc cancels without changing", CooldownIcon.action_label(&"move_crowd") == "F")
+	menu.call("_reset_keys")
+	await _frames(2)
+	_check("reset restores defaults", CooldownIcon.action_label(&"move_close") == "LMB"
+			and CooldownIcon.action_label(&"move_defense") == "Q"
+			and CooldownIcon.action_label(&"move_crowd") == "E"
+			and not FileAccess.file_exists(KeyBindings.PATH))
 
 
 func _training() -> void:

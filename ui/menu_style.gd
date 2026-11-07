@@ -8,13 +8,13 @@ const ACCENT := Color(0.95, 0.62, 0.25)
 const PANEL := Color(0.08, 0.07, 0.06, 0.92)
 
 
-static func box(color: Color, border: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+static func box(color: Color, border: Color = Color(0, 0, 0, 0), margin: float = 10.0) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = color
 	b.set_corner_radius_all(6)
 	b.set_border_width_all(2)
 	b.border_color = border if border.a > 0.0 else color.lightened(0.3)
-	b.set_content_margin_all(10)
+	b.set_content_margin_all(margin)
 	return b
 
 
