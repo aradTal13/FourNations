@@ -1,0 +1,13 @@
+# Godot 4 cache and imports
+.godot/
+*.translation
+# Exports
+export/
+export_presets.cfg
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
+# Claude Code personal settings
+.claude/settings.local.json
