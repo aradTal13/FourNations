@@ -29,5 +29,27 @@ const TEST_SWINGER := {
 	"knockback": 260.0,
 }
 
-# Swordsman and archer get added in a later step:
-# swordsman HP 40, 8 damage per hit; archer HP 25, 6 damage per arrow.
+## Shared keys for real enemies (see enemies/enemy.gd):
+##   hp, radius, speed (px/s), knockback_scale, element (&"" = non-bender)
+##   windup (telegraph s), windup_move_mult, recover (s after attacking), cooldown (s)
+##   stagger_knockback: a hit pushing at least this hard cancels a windup
+##   stagger_time (s), first_attack_delay (s after spawning)
+
+const SWORDSMAN := {
+	"hp": 40,
+	"radius": 15.0,
+	"speed": 150.0,
+	"knockback_scale": 1.0,
+	"element": &"",
+	"damage": 8,
+	"reach": 56.0,          # px from its centre to the edge of the swing
+	"arc": 90.0,            # degrees
+	"knockback": 220.0,
+	"windup": 0.4,
+	"windup_move_mult": 0.3,  # creeps forward while winding up
+	"recover": 0.5,
+	"cooldown": 1.2,
+	"stagger_knockback": 200.0,
+	"stagger_time": 0.35,
+	"first_attack_delay": 0.6,
+}
