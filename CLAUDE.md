@@ -128,6 +128,16 @@ scale: player HP 100, basic enemy HP 40, player move speed 220 px/s, 1280x720 sc
 - Never delete or overwrite my files without asking. Prefer new files.
 - Commit with clear messages once I confirm something works.
 
+## Build and share
+- Always build with `powershell -ExecutionPolicy Bypass -File tools\export_all.ps1`.
+  It exports Windows AND macOS every time and makes
+  `build/FourNations-v<version>-windows.zip` and `build/FourNations-v<version>-mac.zip`.
+- Never export only one platform. If either export fails, fix it; the script stops and
+  leaves nothing half-built.
+- The version comes from `config/version` in project.godot. `build/README.txt` goes into
+  both zips; keep its Windows and Mac start-up steps current.
+- Keep any itch.io page Restricted (not Public) while Avatar names are in the game.
+
 ## Not now
 Story, dialogue, overworld, inventory, save system, multiplayer, controller support,
 bender enemies in Waves.
