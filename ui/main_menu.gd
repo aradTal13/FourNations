@@ -99,10 +99,25 @@ func _show_main() -> void:
 	_panel.add_child(MenuStyle.button(ModeData.NAMES[ModeData.Mode.TRAINING],
 			GameState.start.bind(ModeData.Mode.TRAINING)))
 	_panel.add_child(MenuStyle.button("Leaderboard", _show_leaderboard))
-	_panel.add_child(MenuStyle.button("Controls", _show_controls))
+	if not TouchInput.active:  # key rebinding means nothing on a phone
+		_panel.add_child(MenuStyle.button("Controls", _show_controls))
 	if not OS.has_feature("web"):
 		_panel.add_child(MenuStyle.button("Exit", get_tree().quit))
+	if _show_home_screen_tip():
+		var tip := MenuStyle.label(TouchData.HOME_SCREEN_TIP, 16, Color(1, 1, 1, 0.7))
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_panel.add_child(tip)
 	_focus_first()
+
+
+## Phone browsers don't let a game go fullscreen in a normal tab; installing it to the home
+## screen does. Shown in the web build on phones, unless already running from the home screen.
+func _show_home_screen_tip() -> bool:
+	if not (OS.has_feature("web_ios") or OS.has_feature("web_android")):
+		return false
+	var standalone: Variant = JavaScriptBridge.eval(
+			"window.navigator.standalone === true || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches", true)
+	return standalone != true
 
 
 func _show_play() -> void:

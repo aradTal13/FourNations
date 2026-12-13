@@ -3,13 +3,17 @@ extends CanvasLayer
 ## Arcade "NEW HIGH SCORE" screen: three letter boxes. Up/down cycle the letter (A-Z, wraps),
 ## left/right pick the box, accept moves on and confirms on the last box. Reads only named
 ## actions (Godot's ui_* actions), so it works with remapped keys and controllers later.
-## An OK button is there for the mouse. Pauses the game; emits confirmed(initials).
+## An OK button is there for the mouse. On touchscreens every box shows its arrows: tap an
+## arrow to change that letter, tap a box to select it. Pauses the game; emits confirmed(initials).
 
 signal confirmed(initials: String)
 
 const LETTER_SIZE: int = 56
 const BOX_SIZE := Vector2(76, 88)
 const ARROW_SIZE := Vector2(28, 14)
+## Touch: taller tap area around each arrow, and how visible the other boxes' arrows are.
+const ARROW_TAP_HEIGHT: float = 44.0
+const OTHER_ARROW_ALPHA: float = 0.35
 
 var letters: Array[int] = []
 var cursor: int = 0
@@ -64,23 +68,25 @@ func _build(wave: int, element: StringName) -> void:
 		var slot := VBoxContainer.new()
 		slot.add_theme_constant_override("separation", 6)
 		row.add_child(slot)
-		var up := _arrow(true)
+		var up := _arrow(true, i)
 		slot.add_child(up)
 		var box := PanelContainer.new()
 		box.custom_minimum_size = BOX_SIZE
+		box.gui_input.connect(_on_box_input.bind(i))
 		slot.add_child(box)
 		var l := MenuStyle.label("", LETTER_SIZE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		box.add_child(l)
-		var down := _arrow(false)
+		var down := _arrow(false, i)
 		slot.add_child(down)
 		_boxes.append(box)
 		_labels.append(l)
 		_arrows.append(up)
 		_arrows.append(down)
 
-	var hint := MenuStyle.label(OnlineData.ENTRY_HINT, 15, Color(1, 1, 1, 0.6))
+	var hint_text := TouchData.NAME_ENTRY_HINT if TouchInput.active else OnlineData.ENTRY_HINT
+	var hint := MenuStyle.label(hint_text, 15, Color(1, 1, 1, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(hint)
 	var ok_row := CenterContainer.new()
@@ -91,18 +97,42 @@ func _build(wave: int, element: StringName) -> void:
 	_refresh()
 
 
-## A small triangle hint above (up) or below a letter box.
-func _arrow(up: bool) -> Control:
+## A small triangle above (up) or below a letter box. Tapping or clicking it changes that
+## box's letter (on touchscreens the tap area is taller).
+func _arrow(up: bool, slot: int) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(BOX_SIZE.x, ARROW_SIZE.y)
+	var height := ARROW_TAP_HEIGHT if TouchInput.active else ARROW_SIZE.y
+	c.custom_minimum_size = Vector2(BOX_SIZE.x, height)
 	c.draw.connect(func() -> void:
 		var mid := c.size.x / 2.0
 		var w := ARROW_SIZE.x / 2.0
 		var h := ARROW_SIZE.y
-		var points := PackedVector2Array([Vector2(mid - w, h), Vector2(mid + w, h), Vector2(mid, 0)]) if up \
-				else PackedVector2Array([Vector2(mid - w, 0), Vector2(mid + w, 0), Vector2(mid, h)])
+		var top := (c.size.y - h) / 2.0
+		var points := PackedVector2Array([Vector2(mid - w, top + h), Vector2(mid + w, top + h), Vector2(mid, top)]) if up \
+				else PackedVector2Array([Vector2(mid - w, top), Vector2(mid + w, top), Vector2(mid, top + h)])
 		c.draw_colored_polygon(points, MenuStyle.ACCENT))
+	c.gui_input.connect(func(event: InputEvent) -> void:
+		if _is_tap(event):
+			cursor = slot
+			_step_letter(1 if up else -1)
+			_refresh())
 	return c
+
+
+func _on_box_input(event: InputEvent, slot: int) -> void:
+	if _is_tap(event):
+		cursor = slot
+		_refresh()
+
+
+## A finished click or tap (taps arrive as emulated left clicks).
+func _is_tap(event: InputEvent) -> bool:
+	var mb := event as InputEventMouseButton
+	return mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+
+
+func _step_letter(delta: int) -> void:
+	letters[cursor] = posmod(letters[cursor] + delta, OnlineData.LETTERS.length())
 
 
 func _refresh() -> void:
@@ -113,18 +143,18 @@ func _refresh() -> void:
 		_boxes[i].add_theme_stylebox_override("panel", MenuStyle.box(
 				MenuStyle.BASE.lightened(0.15) if active else MenuStyle.BASE.darkened(0.3),
 				MenuStyle.ACCENT if active else Color(0, 0, 0, 0), 4.0))
-		_arrows[i * 2].modulate.a = 1.0 if active else 0.0
-		_arrows[i * 2 + 1].modulate.a = 1.0 if active else 0.0
+		var other := OTHER_ARROW_ALPHA if TouchInput.active else 0.0
+		_arrows[i * 2].modulate.a = 1.0 if active else other
+		_arrows[i * 2 + 1].modulate.a = 1.0 if active else other
 
 
 func _input(event: InputEvent) -> void:
 	if _done:
 		return
-	var count := OnlineData.LETTERS.length()
 	if event.is_action_pressed("ui_up", true):
-		letters[cursor] = posmod(letters[cursor] + 1, count)
+		_step_letter(1)
 	elif event.is_action_pressed("ui_down", true):
-		letters[cursor] = posmod(letters[cursor] - 1, count)
+		_step_letter(-1)
 	elif event.is_action_pressed("ui_left", true):
 		cursor = maxi(cursor - 1, 0)
 	elif event.is_action_pressed("ui_right", true):
