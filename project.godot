@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 Debug="*res://autoload/debug.gd"
 GameState="*res://autoload/game_state.gd"
 KeyBindings="*res://autoload/key_bindings.gd"
+Leaderboard="*res://autoload/leaderboard.gd"
 
 [display]
 
