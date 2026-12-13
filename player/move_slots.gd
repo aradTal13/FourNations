@@ -57,6 +57,11 @@ func reset_all() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not reads_input:
 		return
+	# Phones turn every tap into a fake left click (so menus work). Left click is Close,
+	# so without this any tap, even on the joystick, would also jab. Touch players use
+	# the on-screen buttons, which send the actions directly.
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	for slot in MoveData.SLOTS:
 		if event.is_action_pressed("move_" + slot):
 			moves[slot].try_use()

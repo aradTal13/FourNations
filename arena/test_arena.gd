@@ -21,8 +21,10 @@ const MODE_SCRIPTS := {
 const GRID_ORIGIN := Vector2(0, 8)
 const FLOOR_COLS := Vector2i(1, 38)   # first and last floor column
 const FLOOR_ROWS := Vector2i(1, 20)
-const MAP_MIN := Vector2i(-1, -1)     # logical cells to paint (covers the whole screen)
-const MAP_MAX := Vector2i(40, 22)
+## Logical cells to paint. Wider than the 1280x720 view so wide phones (the window
+## stretches with aspect "expand") see more stone wall at the sides, never blank space.
+const MAP_MIN := Vector2i(-12, -6)
+const MAP_MAX := Vector2i(51, 27)
 ## SpriteCook dual-grid lookup: mask (top-left 1, top-right 2, bottom-left 4,
 ## bottom-right 8) -> atlas frame in the 4x4 sheet.
 const FRAME_BY_MASK: Array[int] = [-1, 15, 8, 9, 0, 11, 14, 7, 13, 4, 1, 10, 3, 2, 5, 6]
@@ -46,6 +48,11 @@ func _ready() -> void:
 	banner = Banner.new()
 	add_child(banner)
 	add_child(PauseMenu.new())
+	add_child(TouchControls.new())
+	# Keeps the arena centred when the window is wider or taller than 16:9 (phones).
+	var camera := Camera2D.new()
+	camera.position = ARENA_RECT.get_center()
+	add_child(camera)
 	_build_floor()
 	_build_walls_art()
 	_build_props()

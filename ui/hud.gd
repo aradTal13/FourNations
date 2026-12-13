@@ -24,6 +24,14 @@ func _ready() -> void:
 	_hp_bar.track(_player.health)
 	_player.move_slots.element_changed.connect(func(_id: StringName) -> void: _rebuild_icons())
 	_rebuild_icons()
+	# Touch players see the same cooldowns on the on-screen buttons instead.
+	TouchInput.changed.connect(_on_touch_mode)
+	_on_touch_mode(TouchInput.active)
+
+
+func _on_touch_mode(on: bool) -> void:
+	_icon_row.visible = not on
+	_element_label.visible = not on
 
 
 func _build() -> void:

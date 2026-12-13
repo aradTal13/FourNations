@@ -32,6 +32,7 @@ func _ready() -> void:
 	_label.add_theme_constant_override("outline_size", 5)
 	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	layer.add_child(_label)
+	TouchInput.changed.connect(func(_on: bool) -> void: _update_label())
 	_update_label()
 
 
@@ -117,7 +118,8 @@ func _on_enemy_died() -> void:
 
 func _update_label() -> void:
 	if manual:
-		var key := CooldownIcon.action_label(&"debug_next_wave")
+		# Touch players have the on-screen Wave button instead of the F2 key.
+		var key := "Wave" if TouchInput.active else CooldownIcon.action_label(&"debug_next_wave")
 		if wave_number == 0:
 			_label.text = "%s: spawn wave 1" % key
 		else:

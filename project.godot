@@ -18,12 +18,15 @@ Debug="*res://autoload/debug.gd"
 GameState="*res://autoload/game_state.gd"
 KeyBindings="*res://autoload/key_bindings.gd"
 Leaderboard="*res://autoload/leaderboard.gd"
+TouchInput="*res://autoload/touch_input.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [input]
 

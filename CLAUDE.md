@@ -119,6 +119,10 @@ scale: player HP 100, basic enemy HP 40, player move speed 220 px/s, 1280x720 sc
   move_ranged, move_defense, move_crowd...).
 - Controller support comes later, so never hardcode keys in game logic. Read
   input only through named actions.
+- Phones/tablets: on-screen touch controls (ui/touch_controls.gd, layout in data/touch.gd)
+  press the same named actions. TouchInput (autoload) turns them on for touch and off for
+  keys/mouse. Taps also arrive as fake left clicks; gameplay ignores those.
+  Touch check: `godot --headless --path . res://tools/touch_test.tscn`
 - One mechanic per commit; keep scripts small and single-purpose.
 
 ## How to work with me

@@ -29,6 +29,10 @@ func _ready() -> void:
 func open() -> void:
 	_root.visible = true
 	_hint.visible = allow_hotkey
+	if TouchInput.active:
+		_hint.text = TouchData.ELEMENT_HINT  # phones use the on-screen Element button
+	else:
+		_hint.text = "%s reopens this screen" % CooldownIcon.action_label(&"debug_element_select")
 	get_tree().paused = true
 	var last := MoveData.ELEMENT_ORDER.find(GameState.player_element)
 	var buttons := _root.find_children("*", "Button", true, false)
