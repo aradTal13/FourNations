@@ -43,4 +43,4 @@ const EDGE_MARGIN: float = 24.0
 const ROTATE_TEXT := "Turn your phone sideways to play"
 const HOME_SCREEN_TIP := "Tip: Add to Home Screen (browser menu) to play fullscreen"
 const ELEMENT_HINT := "The Element button reopens this screen"
-const NAME_ENTRY_HINT := "Tap the arrows to change a letter, then OK"
+const NAME_ENTRY_HINT := "Tap the box to type your name, then OK"

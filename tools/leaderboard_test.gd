@@ -1,7 +1,7 @@
 extends Node
 ## Leaderboard test run (not part of the game). Uses a fake backend, no network, and its
 ## own cache file, so the real leaderboard and the player's cache are never touched.
-## Plays Waves to game over with a run that makes the Top 5 (types "ZUK" on the name
+## Plays Waves to game over with a run that makes the Top 5 (types "zuko 99" on the name
 ## screen) and one that doesn't, checks ties, offline play and the Firestore JSON.
 ## Prints PASS/FAIL lines and saves screenshots. Run from the project folder:
 ##   godot --path . res://tools/leaderboard_test.tscn -- <output folder>
@@ -39,6 +39,7 @@ func _run() -> void:
 
 	await _test_json()
 	await _test_qualifies_rules()
+	_test_name_rules()
 	await _test_run_makes_top5()
 	await _test_run_misses_top5()
 	await _test_offline()
@@ -83,6 +84,31 @@ func _find(cls: Variant, root: Node) -> Node:
 		if is_instance_of(n, cls):
 			return n
 	return null
+
+
+## Types text with real key events (like a keyboard), one character per frame.
+func _type(text: String) -> void:
+	for c in text:
+		var ev := InputEventKey.new()
+		ev.unicode = c.unicode_at(0)
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		var up := ev.duplicate()
+		up.pressed = false
+		Input.parse_input_event(up)
+		await _frames(1)
+
+
+func _key(keycode: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = keycode
+	ev.physical_keycode = keycode
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	var up := ev.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(2)
 
 
 func _press(action: StringName, times: int = 1) -> void:
@@ -184,6 +210,18 @@ func _test_qualifies_rules() -> void:
 	_check("tie goes to whoever set it first", tied[0].name == "EAR")
 
 
+func _test_name_rules() -> void:
+	_check("clean: '  a  b  ' -> 'A B'", OnlineData.clean_name("  a  b  ", true) == "A B")
+	_check("clean: 'abcdefghij' -> 'ABCDEFG'", OnlineData.clean_name("abcdefghij") == "ABCDEFG")
+	_check("clean: symbols and emoji dropped", OnlineData.clean_name("z!u@k#o 🔥9") == "ZUKO 9")
+	_check("valid: 'ZUKO 99', 'A1', 'LEE', old 'ARD'", OnlineData.is_valid_name("ZUKO 99")
+			and OnlineData.is_valid_name("A1") and OnlineData.is_valid_name("LEE") and OnlineData.is_valid_name("ARD"))
+	_check("invalid: '', ' AB', 'AB ', 'A  B', 'abc', 'ABCDEFGH'", not OnlineData.is_valid_name("")
+			and not OnlineData.is_valid_name(" AB") and not OnlineData.is_valid_name("AB ")
+			and not OnlineData.is_valid_name("A  B") and not OnlineData.is_valid_name("abc")
+			and not OnlineData.is_valid_name("ABCDEFGH"))
+
+
 func _waves_of_board() -> Array:
 	var waves := []
 	for e in Leaderboard.board:
@@ -199,21 +237,23 @@ func _test_run_makes_top5() -> void:
 		await _close(arena)
 		return
 	_check("no game-over screen yet", _find(ResultScreen, arena) == null)
-	await _press(&"ui_down")            # A -> Z (wraps)
-	await _press(&"ui_accept")          # next box
-	await _press(&"ui_up", 20)          # A -> U
+	_check("first time: PLAYER filled in", entry_screen.field.text == OnlineData.DEFAULT_NAME)
+	await _type("!!")                   # replaces the selected PLAYER; symbols are dropped
+	_check("symbols only: box empty, OK disabled", entry_screen.field.text == "" and entry_screen._ok.disabled)
+	await _key(KEY_ENTER)
+	_check("Enter on an empty name does nothing", _find(NameEntry, arena) != null)
+	await _type("zuko 99x")             # lower case -> capitals, 8th character refused
+	_check("typed 'zuko 99x' -> 'ZUKO 99'", entry_screen.field.text == "ZUKO 99")
+	_check("OK enabled for a valid name", not entry_screen._ok.disabled)
 	await _shot("1_name_entry")
-	await _press(&"ui_right")
-	await _press(&"ui_up", 10)          # A -> K
-	_check("typed ZUK", entry_screen.initials() == "ZUK")
-	await _press(&"ui_accept")          # confirm on the last box
+	await _key(KEY_ENTER)               # confirm
 	var result := await _wait_for(ResultScreen, arena) as ResultScreen
 	_check("game-over screen after confirming", result != null)
 	var sent: Dictionary = _fake.submitted.back() if _fake.submitted.size() > 0 else {}
-	_check("submitted ZUK / 7 / water", sent.get("name") == "ZUK" and sent.get("wave") == 7
+	_check("submitted ZUKO 99 / 7 / water", sent.get("name") == "ZUKO 99" and sent.get("wave") == 7
 			and sent.get("element") == "water")
 	_check("board is now 10 8 7 6 5 (the 4 dropped off)", _waves_of_board() == [10, 8, 7, 6, 5])
-	_check("ZUK is 3rd", Leaderboard.board[2].name == "ZUK")
+	_check("ZUKO 99 is 3rd", Leaderboard.board[2].name == "ZUKO 99")
 	var table: LeaderboardTable = _find(LeaderboardTable, result) as LeaderboardTable if result else null
 	_check("table highlights the new entry", table != null and table.highlight_id == sent.get("id")
 			and table.highlight_id == Leaderboard.board[2].id)
@@ -245,11 +285,12 @@ func _test_offline() -> void:
 	var entry_screen := await _wait_for(NameEntry, arena) as NameEntry
 	_check("offline: qualifying run still gets name entry", entry_screen != null)
 	if entry_screen != null:
-		await _press(&"ui_accept", 3)  # last initials (ZUK), confirm
+		_check("offline: last name filled in", entry_screen.field.text == "ZUKO 99")
+		await _key(KEY_ENTER)          # confirm the last name
 	var result := await _wait_for(ResultScreen, arena) as ResultScreen
 	_check("offline: game over still shown", result != null)
 	_check("offline: run queued, not lost", Leaderboard.pending.size() == 1
-			and Leaderboard.pending[0].wave == 9 and Leaderboard.pending[0].name == "ZUK")
+			and Leaderboard.pending[0].wave == 9 and Leaderboard.pending[0].name == "ZUKO 99")
 	var cfg := ConfigFile.new()
 	cfg.load(TEST_CACHE)
 	_check("offline: queue saved to disk", (cfg.get_value("board", "pending", []) as Array).size() == 1)

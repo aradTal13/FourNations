@@ -3,7 +3,7 @@ extends PanelContainer
 ## The Waves Top 5 as a table: rank, name, wave, element, date. Follows Leaderboard and
 ## redraws when it changes. The row with highlight_id is marked as the new entry.
 
-const COLUMN_WIDTHS: Array[float] = [56.0, 80.0, 80.0, 90.0, 120.0]
+const COLUMN_WIDTHS: Array[float] = [56.0, 130.0, 80.0, 90.0, 120.0]  # name fits 7 characters
 const HEADERS: Array[String] = ["", "Name", "Wave", "Element", "Date"]
 const FONT_SIZE: int = 20
 const MARKER := "> "
