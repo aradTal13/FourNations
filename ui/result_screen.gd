@@ -3,8 +3,10 @@ extends CanvasLayer
 ## End-of-game overlay (game over, victory, defeat) with buttons. Pauses the game.
 
 
-## buttons: Array of [text, Callable].
-static func open(parent: Node, title: String, lines: Array[String], buttons: Array) -> ResultScreen:
+## buttons: Array of [text, Callable]. extra: optional control shown above the buttons
+## (Waves puts the leaderboard table there).
+static func open(parent: Node, title: String, lines: Array[String], buttons: Array,
+		extra: Control = null) -> ResultScreen:
 	var screen := ResultScreen.new()
 	screen.layer = 20
 	screen.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -17,6 +19,10 @@ static func open(parent: Node, title: String, lines: Array[String], buttons: Arr
 		var l := MenuStyle.label(line, 22)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(l)
+	if extra != null:
+		var holder := CenterContainer.new()
+		holder.add_child(extra)
+		column.add_child(holder)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 16)
 	column.add_child(gap)

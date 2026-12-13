@@ -44,9 +44,23 @@ func _on_player_died() -> void:
 	var new_best := reached > GameState.best_wave
 	GameState.best_wave = maxi(GameState.best_wave, reached)
 	await wait(ModeData.WAVES_GAME_OVER_DELAY)
+	var new_id := await _leaderboard_entry(reached)
 	var lines: Array[String] = ["You reached wave %d" % reached]
 	lines.append("New best!" if new_best else "Best this session: wave %d" % GameState.best_wave)
 	ResultScreen.open(arena, "Game Over", lines, [
 		["Retry", GameState.start.bind(ModeData.Mode.WAVES)],
 		["Main Menu", GameState.to_menu],
-	])
+	], LeaderboardTable.create(new_id))
+
+
+## Online Top 5: refresh (gives up after OnlineData.TIMEOUT and uses the last known board),
+## and if the run makes it, the arcade name entry. Returns the new entry's id, or "".
+func _leaderboard_entry(reached: int) -> String:
+	get_tree().paused = true  # freeze the arena while we wait on the network
+	await Leaderboard.refresh()
+	if not Leaderboard.qualifies(reached):
+		return ""
+	var entry_screen := NameEntry.open(arena, reached, GameState.player_element, Leaderboard.last_initials)
+	var initials: String = await entry_screen.confirmed
+	var entry: Dictionary = await Leaderboard.submit(initials, reached, GameState.player_element)
+	return entry.id

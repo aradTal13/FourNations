@@ -142,6 +142,12 @@ func _training() -> void:
 
 func _waves() -> void:
 	GameState.best_wave = 0
+	# Own leaderboard cache, so the player's is never touched. With no Firebase config the
+	# board is offline and empty, so the run makes the Top 5 and gets the name entry.
+	var cache := ProjectSettings.globalize_path("user://shots_leaderboard.cfg")
+	DirAccess.remove_absolute(cache)
+	Leaderboard.cache_path = "user://shots_leaderboard.cfg"
+	Leaderboard.load_cache()
 	var arena := await _arena(ModeData.Mode.WAVES, &"water")
 	await _frames(70)
 	await _shot("waves_1_countdown")
@@ -154,8 +160,31 @@ func _waves() -> void:
 	await _shot("waves_4_wave2")
 	arena.player.health.take_damage(999)
 	await _frames(90)
-	await _shot("waves_5_game_over")
+	var entry := _find_child(arena, "NameEntry")
+	_check("Waves: name entry for a Top 5 run", entry != null)
+	await _shot("waves_5_name_entry")
+	if entry != null:
+		for i in 3:
+			var ev := InputEventAction.new()
+			ev.action = &"ui_accept"
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await _frames(2)
+	await _frames(10)
+	_check("Waves: game over after name entry", _find_child(arena, "ResultScreen") != null)
+	await _shot("waves_6_game_over")
 	await _close(arena)
+	DirAccess.remove_absolute(cache)
+	Leaderboard.cache_path = OnlineData.CACHE_PATH
+	Leaderboard.load_cache()
+
+
+func _find_child(root: Node, cls_name: String) -> Node:
+	for n in root.get_children():
+		var script := n.get_script() as Script
+		if script != null and script.get_global_name() == cls_name:
+			return n
+	return null
 
 
 func _kill_enemies(arena: Node) -> void:
