@@ -13,3 +13,7 @@ Thumbs.db
 art/_preview/
 # Exported builds
 build/
+# Firebase CLI cache and logs
+.firebase/
+firebase-debug.log
+firestore-debug.log

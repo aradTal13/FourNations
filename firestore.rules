@@ -1,0 +1,34 @@
+rules_version = '2';
+// Firestore security rules: the Waves Top 5 leaderboard (collection "scores").
+// Deploy with tools\deploy_web.ps1 (or: firebase deploy --only firestore --project <id>).
+// Prototype-level anti-cheat: no login, so a determined person can still post a fake score
+// by hand. Delete bad entries in the Firebase console (Firestore Database > Data).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /scores/{entryId} {
+      // Anyone may read the board.
+      allow read: if true;
+
+      // New entries only, and only well-formed ones.
+      // WAVE_MAX 500: keep in step with OnlineData.WAVE_MAX in data/online.gd.
+      allow create: if request.resource.data.keys().hasOnly(['name', 'wave', 'element', 'created'])
+        && request.resource.data.keys().hasAll(['name', 'wave', 'element', 'created'])
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('^[A-Z]{3}$')
+        && request.resource.data.wave is int
+        && request.resource.data.wave >= 1
+        && request.resource.data.wave <= 500
+        && request.resource.data.element in ['fire', 'earth', 'water', 'air']
+        && request.resource.data.created == request.time;
+
+      // Nobody may change or remove an entry (except you, in the console).
+      allow update, delete: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
