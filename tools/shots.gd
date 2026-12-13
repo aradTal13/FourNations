@@ -142,12 +142,14 @@ func _training() -> void:
 
 func _waves() -> void:
 	GameState.best_wave = 0
-	# Own leaderboard cache, so the player's is never touched. With no Firebase config the
-	# board is offline and empty, so the run makes the Top 5 and gets the name entry.
+	# Never touch the real online leaderboard: an in-memory fake backend (empty board, so
+	# the run makes the Top 5 and gets the name entry) and its own cache file. Without
+	# this, a screenshot run would post an "AAA" score to the live Firestore board.
 	var cache := ProjectSettings.globalize_path("user://shots_leaderboard.cfg")
 	DirAccess.remove_absolute(cache)
 	Leaderboard.cache_path = "user://shots_leaderboard.cfg"
 	Leaderboard.load_cache()
+	Leaderboard.set_backend(FakeLeaderboardBackend.new())
 	var arena := await _arena(ModeData.Mode.WAVES, &"water")
 	await _frames(70)
 	await _shot("waves_1_countdown")
@@ -159,22 +161,33 @@ func _waves() -> void:
 	await _frames(240)
 	await _shot("waves_4_wave2")
 	arena.player.health.take_damage(999)
-	await _frames(90)
-	var entry := _find_child(arena, "NameEntry")
+	var entry: Node = null
+	for i in 300:  # game-over delay + board refresh
+		entry = _find_child(arena, "NameEntry")
+		if entry != null:
+			break
+		await _frames(1)
+	await _frames(5)
 	_check("Waves: name entry for a Top 5 run", entry != null)
 	await _shot("waves_5_name_entry")
 	if entry != null:
-		for i in 3:
-			var ev := InputEventAction.new()
-			ev.action = &"ui_accept"
-			ev.pressed = true
-			Input.parse_input_event(ev)
-			await _frames(2)
+		# Confirm the filled-in name (PLAYER) with a real Enter key: the text box only
+		# takes key events (a bare action event never reaches it).
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_ENTER
+		ev.physical_keycode = KEY_ENTER
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		var up := ev.duplicate() as InputEventKey
+		up.pressed = false
+		Input.parse_input_event(up)
+		await _frames(2)
 	await _frames(10)
 	_check("Waves: game over after name entry", _find_child(arena, "ResultScreen") != null)
 	await _shot("waves_6_game_over")
 	await _close(arena)
 	DirAccess.remove_absolute(cache)
+	Leaderboard.set_backend(FirestoreClient.new())
 	Leaderboard.cache_path = OnlineData.CACHE_PATH
 	Leaderboard.load_cache()
 
