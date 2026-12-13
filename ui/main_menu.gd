@@ -1,5 +1,6 @@
 extends Control
-## Start screen, built in code: Play (Waves / Agni Kai), Training, Controls, Exit.
+## Start screen, built in code: Play (Waves / Agni Kai), Training, Leaderboard, Controls,
+## Exit (hidden in the web build: a browser tab can't be quit).
 ## Controls lets the player rebind keys: click a key button, then press the new key or
 ## mouse button (Esc cancels). Rows come from data/controls.gd; KeyBindings saves them.
 
@@ -97,8 +98,10 @@ func _show_main() -> void:
 	_panel.add_child(MenuStyle.button("Play", _show_play))
 	_panel.add_child(MenuStyle.button(ModeData.NAMES[ModeData.Mode.TRAINING],
 			GameState.start.bind(ModeData.Mode.TRAINING)))
+	_panel.add_child(MenuStyle.button("Leaderboard", _show_leaderboard))
 	_panel.add_child(MenuStyle.button("Controls", _show_controls))
-	_panel.add_child(MenuStyle.button("Exit", get_tree().quit))
+	if not OS.has_feature("web"):
+		_panel.add_child(MenuStyle.button("Exit", get_tree().quit))
 	_focus_first()
 
 
@@ -112,6 +115,21 @@ func _show_play() -> void:
 		_panel.add_child(desc)
 	_panel.add_child(MenuStyle.button("Back", _show_main))
 	_focus_first()
+
+
+## Waves Top 5 (refreshed from the server each time it opens).
+func _show_leaderboard() -> void:
+	_clear_panel()
+	_characters.visible = true
+	var holder := CenterContainer.new()
+	holder.add_child(LeaderboardTable.create())
+	_panel.add_child(holder)
+	var back := MenuStyle.button("Back", _show_main)
+	var back_row := CenterContainer.new()
+	back_row.add_child(back)
+	_panel.add_child(back_row)
+	back.call_deferred("grab_focus")
+	Leaderboard.refresh()
 
 
 func _show_controls() -> void:
